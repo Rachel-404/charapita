@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cerrar Caja</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .crud-container { padding: 20px; max-width: 1000px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+        
+        .action-bar { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        
+        .form-group { margin-bottom: 22px; }
+        .form-group label { display: block; margin-bottom: 7px; font-weight: 600; color: #4A3B32; font-size: 0.95rem; }
+        .form-group label .required { color: #c62828; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; box-sizing: border-box; transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #A63A2B; outline: none; }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-group .input-icon-wrap { position: relative; }
+        .form-group .input-icon-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #999; }
+        .form-group .input-icon-wrap input { padding-left: 40px; }
+
+        .caja-abierta-info { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 10px; padding: 18px; margin-bottom: 22px; }
+        .caja-abierta-info .info-title { font-weight: 700; color: #2e7d32; font-size: 1rem; margin-bottom: 12px; }
+        .caja-abierta-info .info-title i { margin-right: 6px; }
+        .caja-abierta-info .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .caja-abierta-info .info-item { font-size: 0.95rem; color: #444; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #c8e6c9;}
+        .caja-abierta-info .info-item strong { color: #333; display: block; margin-bottom: 4px; font-size: 0.85rem; text-transform: uppercase;}
+
+        .no-caja-msg { background: #fff3e0; border: 1px solid #ffe0b2; border-radius: 10px; padding: 25px; text-align: center; color: #e65100; }
+        .no-caja-msg i { font-size: 2rem; display: block; margin-bottom: 10px; }
+        .no-caja-msg p { margin: 5px 0 0 0; font-size: 0.95rem; }
+
+        .user-info-bar { background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .user-info-bar .avatar { width: 45px; height: 45px; border-radius: 50%; background: #4A3B32; color: #FAF6EE; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; }
+        .user-info-bar .user-details { flex: 1; }
+        .user-info-bar .user-details .name { font-weight: 600; color: #333; font-size: 1.05rem; margin-bottom: 2px;}
+        .user-info-bar .user-details .role { color: #888; font-size: 0.85rem; }
+
+        .btn-cerrar {
+            padding: 12px 24px; background-color: #c62828; color: white; border: none; border-radius: 6px; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+        }
+        .btn-cerrar:hover { background-color: #8e0000; }
+        .btn-cerrar:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        #alertContainer { margin-bottom: 20px; }
+        .alert-success { padding: 15px; border-radius: 8px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .alert-error { padding: 15px; border-radius: 8px; background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+
+        .divider { border: none; border-top: 1px solid #eee; margin: 30px 0; }
+        .section-title { font-size: 1.1rem; color: #4A3B32; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .section-title i { color: #999; }
+
+        .resumen-cierre { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 10px; padding: 25px; margin-top: 15px; display: none; }
+        .resumen-cierre h4 { margin: 0 0 20px 0; color: #6a1b9a; font-size: 1.3rem; border-bottom: 1px solid #e1bee7; padding-bottom: 10px;}
+        .resumen-cierre .resumen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px;}
+        .resumen-cierre .dato { display: flex; flex-direction: column; background: white; padding: 15px; border-radius: 8px; border: 1px solid #e1bee7;}
+        .resumen-cierre .dato span:first-child { font-size: 0.9rem; color: #666; margin-bottom: 5px; text-transform: uppercase;}
+        .resumen-cierre .dato .valor { font-weight: 700; font-size: 1.2rem; color: #333;}
+        .resumen-cierre .diferencia-positiva { color: #2e7d32; }
+        .resumen-cierre .diferencia-negativa { color: #c62828; }
+        
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #areaImpresionDesglose, #areaImpresionDesglose * {
+                visibility: visible;
+            }
+            #areaImpresionDesglose {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                font-family: monospace;
+            }
+            .solo-impresion {
+                display: block !important;
+            }
+        }
+        .grid-2-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) {
+            .caja-abierta-info .info-grid, .grid-2-cols, .resumen-cierre .resumen-grid { grid-template-columns: 1fr !important; }
+            .caja-abierta-info .info-item, .resumen-cierre .dato { grid-column: span 1 !important; }
+            .crud-container { padding: 12px; }
+        }
+    </style>
+</head>
+<body class="iframe-body">
+
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-lock"></i> Cierre de Caja</h2>
+                <p>Registra el monto final y cierra el turno de operaciones.</p>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="action-bar">
+            <!-- Info del usuario actual -->
+            <div class="user-info-bar">
+                <div class="avatar" id="userAvatar">--</div>
+                <div class="user-details">
+                    <div class="name" id="userName">Cargando...</div>
+                    <div class="role" id="userRole">-</div>
+                </div>
+            </div>
+
+            <!-- Info de la caja abierta -->
+            <div id="cajaAbiertaContainer">
+                <div class="no-caja-msg" id="noCajaMsg" style="display: none;">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <strong>No hay caja abierta</strong>
+                    <p>No se encontró ninguna caja abierta para tu usuario. Primero debes abrir una caja.</p>
+                    <button type="button" onclick="window.irA('caja/abrir-caja.html')" style="margin-top: 14px; background: #2e7d32; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-cash-register"></i> Ir a Abrir Caja
+                    </button>
+                </div>
+
+                <div class="caja-abierta-info" id="cajaInfo" style="display: none;">
+                    <div class="info-title"><i class="fa-solid fa-circle-check"></i> Caja Activa Actualmente</div>
+                    <div class="info-grid">
+                        <div class="info-item"><strong>Caja:</strong> <span id="infoCajaNombre">-</span></div>
+                        <div class="info-item"><strong>Cajero:</strong> <span id="infoCajero">-</span></div>
+                        <div class="info-item"><strong>Apertura:</strong> <span id="infoApertura">-</span></div>
+                        <div class="info-item"><strong>Saldo Inicial:</strong> <span id="infoMontoInicial">-</span></div>
+                        <div class="info-item"><strong>(+) Ventas Efectivo:</strong> <span id="infoVentasEfectivo" style="color:#2e7d32;font-weight:bold;">S/ 0.00</span></div>
+                        <div class="info-item"><strong>(-) Anulaciones/Egresos:</strong> <span id="infoAnulaciones" style="color:#c62828;font-weight:bold;">S/ 0.00</span></div>
+                        <div class="info-item" style="background-color: #fff3e0; border-color: #ffe0b2; grid-column: span 2;">
+                            <strong>Monto Teórico Esperado (Saldo Inicial + Ventas - Anulaciones):</strong> 
+                            <span id="infoMontoEsperado" style="color: #e65100; font-weight: bold; font-size: 1.15rem;">Calculando...</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px; text-align: center;">
+                        <button type="button" id="btnDesgloseDigital" style="display: none; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; background-color: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s; margin: 0 auto;">
+                            <i class="fa-solid fa-mobile-screen-button"></i> Ver Desglose Digital
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="cerrarCajaForm" autocomplete="off" style="display: none;">
+                <div class="section-title"><i class="fa-solid fa-file-invoice-dollar"></i> Datos de cierre</div>
+
+                <div class="grid-2-cols">
+                    <div class="form-group">
+                        <label for="montofinal">Monto Final Contado (S/) <span class="required">*</span></label>
+                        <div class="input-icon-wrap">
+                            <i class="fa-solid fa-coins"></i>
+                            <input type="text" id="montofinal" name="montofinal" required placeholder="0.00" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="observacionCierre">Observación de Cierre</label>
+                        <textarea id="observacionCierre" name="observacionCierre" rows="2" placeholder="Ej. Se reportaron 2 anulaciones..."></textarea>
+                    </div>
+                </div>
+
+                <hr class="divider">
+                <div class="section-title"><i class="fa-solid fa-shield-halved"></i> Verificación de identidad</div>
+
+                <div class="form-group" style="max-width: 400px;">
+                    <label for="contrasena">Contraseña del Usuario <span class="required">*</span></label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="contrasena" name="contrasena" placeholder="Ingrese su contraseña actual">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-cerrar" id="btnCerrar">
+                    <i class="fa-solid fa-lock"></i> Cerrar Caja
+                </button>
+            </form>
+
+            <!-- Resumen post-cierre -->
+            <div class="resumen-cierre" id="resumenCierre">
+                <h4><i class="fa-solid fa-receipt"></i> Resumen del Turno</h4>
+                <div class="resumen-grid">
+                    <div class="dato"><span>Caja</span> <span class="valor" id="resCajaNombre">-</span></div>
+                    <div class="dato"><span>Saldo Inicial</span> <span class="valor" id="resMontoInicial">-</span></div>
+                    <div class="dato"><span>Monto Teórico</span> <span class="valor" id="resMontoTeorico">-</span></div>
+                    <div class="dato"><span>Monto Real Contado</span> <span class="valor" id="resMontoFinal">-</span></div>
+                    <div class="dato" style="grid-column: span 2;"><span>Resultado / Diferencia</span> <span class="valor" id="resDiferencia">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../js/include.js"></script>
+    <script src="../js/cerrar-caja.js"></script>
+    
+    <!-- Modal Desglose Digital -->
+    <div id="modalDesglose" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; width: 90%; max-width: 400px; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+                <h3 style="margin: 0; color: #4A3B32;"><i class="fa-solid fa-wallet"></i> Desglose Digital</h3>
+                <button type="button" id="btnCerrarModalDesglose" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #666;">&times;</button>
+            </div>
+            
+            <div id="areaImpresionDesglose">
+                <div class="solo-impresion" style="display: none; text-align: center; margin-bottom: 20px;">
+                    <h2>Desglose de Ingresos Digitales</h2>
+                    <p id="fechaImpresion"></p>
+                    <hr style="border-top: 1px dashed #ccc; margin: 10px 0;">
+                </div>
+                
+                <div id="contenidoDesglose" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Aquí se insertará el desglose dinámicamente -->
+                </div>
+                
+                <div class="solo-impresion" style="display: none; text-align: center; margin-top: 20px;">
+                    <hr style="border-top: 1px dashed #ccc; margin: 10px 0;">
+                    <p>*** FIN DEL REPORTE ***</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <button type="button" id="btnImprimirDesglose" style="background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold;"><i class="fa-solid fa-print"></i> Imprimir</button>
+                <button type="button" id="btnAceptarDesglose" style="background-color: #4A3B32; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold;">Aceptar</button>
+            </div>
+        </div>
+    </div>
+    
+</body>
+</html>

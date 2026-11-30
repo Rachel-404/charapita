@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Ventas</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .crud-container { padding: 20px; max-width: 1300px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+        
+        .action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); flex-wrap: wrap; gap: 15px; }
+        
+        .filter-section { display: flex; gap: 15px; align-items: center; flex: 1; min-width: 300px; }
+        .search-box { position: relative; flex: 1; max-width: 300px; }
+        .search-box input { width: 100%; padding: 10px 15px 10px 35px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; }
+        .search-box i { position: absolute; left: 12px; top: 12px; color: #999; }
+        
+        .filter-box input[type="date"], .filter-box select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; outline: none; box-sizing: border-box; }
+        .btn-clear { background-color: #f0f0f0; border: 1px solid #ddd; padding: 10px 15px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .btn-clear:hover { background-color: #e4e4e4; }
+        
+        .buttons-section { display: flex; gap: 10px; }
+        .btn-primary { background-color: #c62828; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 500; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary:hover { background-color: #b71c1c; }
+        
+        .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .data-table th { background-color: #4A3B32; color: #FAF6EE; padding: 12px 15px; text-align: left; font-weight: 600; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background-color: #f9f9f9; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: inline-block; text-align: center; }
+        .badge-efectivo { background-color: #e8f5e9; color: #2e7d32; }
+        .badge-tarjeta { background-color: #e3f2fd; color: #1565c0; }
+        .badge-anulada { background-color: #ffebee; color: #c62828; }
+        
+        /* Modal WhatsApp */
+        #waModalOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:3000; justify-content:center; align-items:center; }
+        .wa-content { background:white; padding:25px; border-radius:8px; width:320px; text-align:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        
+        /* Detalles Modal */
+        #detallesModalOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:2000; justify-content:center; align-items:center; }
+        .detalles-content { background:white; padding:25px; border-radius:8px; width:600px; max-width:90%; box-shadow: 0 4px 10px rgba(0,0,0,0.3); max-height:80vh; overflow-y:auto; }
+        
+        .btn-cancel { background-color: #f5f5f5; color: #333; border: 1px solid #ddd; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-cancel:hover { background-color: #e0e0e0; }
+        .btn-wa { background:#25D366; color:white; border:none; padding:5px 8px; border-radius:4px; cursor:pointer; }
+        .btn-pdf { background:#dc3545; color:white; border:none; padding:5px 8px; border-radius:4px; cursor:pointer; }
+        .btn-view { background:#1976D2; color:white; border:none; padding:5px 8px; border-radius:4px; cursor:pointer; }
+
+        /* Estilos de pestañas principales */
+        .main-tab-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        .main-tab-button {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.3s;
+            background: #f8f9fa;
+            color: #495057;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .main-tab-button:hover {
+            background: #e9ecef;
+        }
+        .main-tab-button.active {
+            background: #c62828;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .badge-pedido-pendiente { background-color: #fff9db; color: #856404; border: 1px solid #fbc02d; }
+        .badge-pedido-camino { background-color: #e3fafc; color: #0c5460; border: 1px solid #17a2b8; }
+        .badge-pedido-entregado { background-color: #ebfbee; color: #155724; border: 1px solid #28a745; }
+        .badge-pedido-cancelado { background-color: #fff5f5; color: #721c24; border: 1px solid #dc3545; }
+    </style>
+</head>
+<body class="iframe-body">
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-list-check"></i> Historial del Sistema</h2>
+                <p>Visualiza y administra todas las ventas y pedidos registrados.</p>
+            </div>
+        </header>
+
+        <div class="main-tab-container">
+            <button id="mainTabVentas" class="main-tab-button active" onclick="switchMainTab('VENTAS')">
+                <i class="fa-solid fa-store"></i> Historial de Ventas (POS)
+            </button>
+            <button id="mainTabPedidos" class="main-tab-button" onclick="switchMainTab('PEDIDOS')">
+                <i class="fa-solid fa-boxes-packing"></i> Historial de Pedidos
+            </button>
+        </div>
+
+        <!-- SECCIÓN DE VENTAS (POS) -->
+        <div id="sectionVentas">
+            <div class="tabs-container" style="margin-bottom: 20px; display: flex; gap: 10px;">
+                <button id="tabHoy" class="btn-tab active" style="padding: 10px 20px; border: none; background: #4A3B32; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;">Ventas de Hoy</button>
+                <button id="tabTodas" class="btn-tab" style="padding: 10px 20px; border: 1px solid #4A3B32; background: white; color: #4A3B32; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s;">Todas las Ventas</button>
+            </div>
+
+            <div class="action-bar" id="actionBarTodas" style="display: none;">
+                <div class="filter-section">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchInput" placeholder="Buscar cliente o comprobante...">
+                    </div>
+                    <div class="filter-box">
+                        <select id="filterEstadoVenta" title="Estado de Venta">
+                            <option value="">Todos los estados</option>
+                            <option value="COMPLETADA">Completada</option>
+                            <option value="ANULADA">Anulada</option>
+                        </select>
+                    </div>
+                    <div class="filter-box">
+                        <input type="date" id="fechaInicio" title="Fecha Inicio">
+                    </div>
+                    <div class="filter-box">
+                        <input type="date" id="fechaFin" title="Fecha Fin">
+                    </div>
+                    <button class="btn-clear" id="btnLimpiar" title="Limpiar filtros">
+                        <i class="fa-solid fa-eraser"></i>
+                    </button>
+                </div>
+                
+                <div class="buttons-section">
+                    <button class="btn-primary" id="btnExportExcel" style="background-color: #2e7d32; display: none;">
+                        <i class="fa-solid fa-file-excel"></i> Exportar a Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive-wrap">
+            <table class="data-table" id="ventasTable">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Comprobante</th>
+                        <th>Tipo</th>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                        <th>Método</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 20px;">Cargando historial de ventas...</td>
+                    </tr>
+                </tbody>
+                <tfoot id="tableFooterHoy">
+                    <tr style="background-color: #f1f8e9; border-top: 2px solid #2e7d32;">
+                        <td colspan="4" style="text-align: right; font-weight: bold; font-size: 1.1rem; color: #2e7d32;">TOTAL VENTAS DE HOY:</td>
+                        <td colspan="4" style="font-weight: bold; font-size: 1.1rem; color: #2e7d32;" id="valTotalHoy">S/ 0.00</td>
+                    </tr>
+                </tfoot>
+            </table>
+            </div>
+            <div id="ventasPagination" class="pagination-bar"></div>
+        </div>
+
+        <!-- SECCIÓN DE PEDIDOS -->
+        <div id="sectionPedidos" style="display: none;">
+            <div class="action-bar" id="actionBarPedidos" style="display: flex;">
+                <div class="filter-section">
+                    <div class="search-box">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchPedidoInput" placeholder="Buscar cliente o pedido #...">
+                    </div>
+                    <div class="filter-box">
+                        <input type="date" id="fechaInicioPedido" title="Fecha Inicio">
+                    </div>
+                    <div class="filter-box">
+                        <input type="date" id="fechaFinPedido" title="Fecha Fin">
+                    </div>
+                    <div class="filter-box">
+                        <select id="filterEstadoPedido">
+                            <option value="">Todos los Estados</option>
+                            <option value="PENDIENTE">PENDIENTE</option>
+                            <option value="EN_PREPARACION">EN PREPARACIÓN</option>
+                            <option value="LISTO">LISTO</option>
+                            <option value="ENTREGADO">ENTREGADO</option>
+                            <option value="CANCELADO">CANCELADO</option>
+                        </select>
+                    </div>
+                    <button class="btn-clear" id="btnLimpiarPedidos" title="Limpiar filtros">
+                        <i class="fa-solid fa-eraser"></i>
+                    </button>
+                </div>
+                <div class="buttons-section">
+                    <button class="btn-primary" id="btnExportExcelPedidos" style="background-color: #2e7d32; display: none;">
+                        <i class="fa-solid fa-file-excel"></i> Exportar a Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive-wrap">
+            <table class="data-table" id="pedidosTable">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Pedido #</th>
+                        <th>Entrega</th>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                        <th>Estado Pago</th>
+                        <th>Estado Pedido</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 20px;">Cargando historial de pedidos...</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+            <div id="pedidosPagination" class="pagination-bar"></div>
+        </div>
+    </div>
+
+    <!-- Modal Detalles Venta -->
+    <div id="detallesModalOverlay">
+        <div class="detalles-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0;"><i class="fa-solid fa-circle-info"></i> Detalles de Venta</h3>
+                <button id="btnCerrarDetalles" style="background:none; border:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="detallesInfo" style="margin-bottom:15px; font-size:0.95rem; color:#555;">
+                <!-- Info cliente, fecha, etc -->
+            </div>
+            <table class="data-table" style="font-size:0.9rem;">
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Cant</th>
+                        <th>P. Unit</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody id="detallesTableBody">
+                </tbody>
+            </table>
+            <div id="detallesTotales" style="margin-top:15px; text-align:right; font-size:0.95rem; font-weight:bold;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Anulación con Motivo Obligatorio (RF-10) -->
+    <div id="anularVentaModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:2500; justify-content:center; align-items:center;">
+        <div style="background:#fff; width:420px; max-width:94%; border-radius:10px; padding:22px; box-shadow:0 8px 24px rgba(0,0,0,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px; margin-bottom:14px;">
+                <h3 style="margin:0; color:#c62828; font-size:1.15rem;"><i class="fa-solid fa-ban"></i> Anular Venta</h3>
+                <button type="button" id="btnCerrarAnularModal" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#777;">&times;</button>
+            </div>
+            <p style="font-size:0.9rem; color:#444; margin:0 0 12px;">
+                Comprobante: <strong id="anularComprobanteLbl">-</strong>
+            </p>
+            <input type="hidden" id="anularIdVenta">
+            <div style="margin-bottom:12px;">
+                <label for="motivoAnulacion" style="display:block; font-size:0.86rem; font-weight:600; color:#4A3B32; margin-bottom:6px;">
+                    Motivo de anulación <span style="color:#c62828;">*</span>
+                </label>
+                <textarea id="motivoAnulacion" rows="3" placeholder="Ingrese el motivo obligatorio de la anulación..." style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; font-family:inherit;"></textarea>
+                <small id="errorMotivoAnulacion" style="display:none; color:#c62828; font-weight:600; margin-top:4px;">Debe ingresar un motivo válido (mínimo 5 caracteres).</small>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" id="btnCancelarAnulacion" class="btn-cancel">Cancelar</button>
+                <button type="button" id="btnConfirmarAnulacion" class="btn-primary" style="padding:8px 16px;">Confirmar Anulación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Enviar a WhatsApp -->
+    <div id="waModalOverlay">
+        <div class="wa-content">
+            <h3 style="margin-top:0; color:#25D366; font-size:1.3rem;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</h3>
+            <p style="font-size:0.9rem; color:#555;">Ingresa el número para abrir el chat.</p>
+            <input type="text" id="waTelefono" placeholder="Número (ej. 999888777)" style="width:100%; margin:15px 0; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:1rem; text-align:center;">
+            <div style="display:flex; justify-content:center; gap:10px;">
+                <button id="btnWaCerrar" class="btn-cancel" style="flex:1;">Cerrar</button>
+                <button id="btnWaEnviar" style="background:#25D366; color:white; border:none; border-radius:4px; padding:10px; cursor:pointer; font-weight:bold; flex:1;">Abrir Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR OCULTO PARA EL TICKET TÉRMICO -->
+    <div style="display: none;">
+        <div id="ticketContainer" style="width: 300px; padding: 10px; font-family: monospace; color: #000; font-size: 12px; background: white; margin: 0; line-height: 1.2;">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <h3 style="margin: 0; font-size: 14px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
+                <p style="margin: 2px 0;">JR. TAHUANTINSUYO 500</p>
+                <p style="margin: 2px 0;">TARAPOTO - SAN MARTÍN</p>
+                <p style="margin: 2px 0; font-weight: bold;">RUC: 20000000000</p>
+                <br>
+                <h4 style="margin: 0; font-size: 14px; text-transform: uppercase;" id="tkTipoComprobante">BOLETA ELECTRÓNICA</h4>
+                <p style="margin: 2px 0; font-weight: bold; font-size: 14px;" id="tkCorrelativo">B001 - 00000001</p>
+            </div>
+            
+            <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 5px 0; margin-bottom: 5px;">
+                <table style="width: 100%; font-size: 11px;">
+                    <tr><td style="width: 90px;">Fecha Emisión</td><td>: <span id="tkFecha"></span></td></tr>
+                    <tr><td>Señor(es)</td><td>: <span id="tkClienteNombre"></span></td></tr>
+                    <tr><td>RUC/DNI</td><td>: <span id="tkClienteDoc"></span></td></tr>
+                    <tr><td>Cajero</td><td>: <span id="tkCajero"></span></td></tr>
+                </table>
+            </div>
+
+            <table style="width: 100%; font-size: 11px; margin-bottom: 5px;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #000;">
+                        <th style="text-align: left; padding: 2px 0;">CANT</th>
+                        <th style="text-align: left; padding: 2px 0;">DESCRIPCIÓN</th>
+                        <th style="text-align: right; padding: 2px 0;">TOTAL</th>
+                    </tr>
+                </thead>
+                <tbody id="tkProductos">
+                </tbody>
+            </table>
+
+            <div style="border-top: 1px dashed #000; padding-top: 5px; margin-bottom: 5px;">
+                <table style="width: 100%; font-size: 11px;">
+                    <tr><td style="text-align: right;">OP. GRAVADA : </td><td style="text-align: right; width: 60px;">S/ <span id="tkSubtotal">0.00</span></td></tr>
+                    <tr><td style="text-align: right;">DESCUENTO : </td><td style="text-align: right;">S/ <span id="tkDescuento">0.00</span></td></tr>
+                    <tr><td style="text-align: right;">IGV (18%) : </td><td style="text-align: right;">S/ <span id="tkIgv">0.00</span></td></tr>
+                    <tr>
+                        <td style="text-align: right; font-weight: bold; font-size: 13px;">TOTAL A PAGAR : </td>
+                        <td style="text-align: right; font-weight: bold; font-size: 13px;">S/ <span id="tkTotal">0.00</span></td>
+                    </tr>
+                </table>
+            </div>
+
+            <div style="text-align: center; font-size: 11px; margin-top: 10px;">
+                <p style="margin: 2px 0; font-weight: bold;">MEDIO PAGO: <span id="tkMedioPago"></span></p>
+                <p style="margin: 2px 0;">SON: <span id="tkTotalLetras"></span></p>
+                <br>
+                <p style="margin: 2px 0;">¡Gracias por su preferencia!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de lógica -->
+    <script src="../js/include.js"></script>
+    <script src="../js/ventas-historial.js"></script>
+</body>
+</html>

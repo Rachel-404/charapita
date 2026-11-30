@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Clientes</title>
+    <!-- Incluir CSS global -->
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- PDF Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .crud-container { padding: 20px; max-width: 1300px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+        
+        .action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); flex-wrap: wrap; gap: 15px; }
+        
+        .filter-section { display: flex; gap: 15px; align-items: center; flex: 1; min-width: 300px; }
+        .search-box { position: relative; flex: 1; max-width: 350px; }
+        .search-box input { width: 100%; padding: 10px 15px 10px 35px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; }
+        .search-box i { position: absolute; left: 12px; top: 12px; color: #999; }
+        
+        .btn-clear { background-color: #f0f0f0; border: 1px solid #ddd; padding: 10px 15px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .btn-clear:hover { background-color: #e4e4e4; }
+        
+        .buttons-section { display: flex; gap: 10px; }
+        .btn-primary { background-color: #c62828; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 500; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary:hover { background-color: #b71c1c; }
+        
+        .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .data-table th { background-color: #4A3B32; color: #FAF6EE; padding: 12px 15px; text-align: left; font-weight: 600; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background-color: #f9f9f9; }
+        
+        .btn-icon { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 5px; margin: 0 3px; color: #666; transition: 0.2s; }
+        .btn-icon:hover { color: #c62828; }
+        .btn-history { color: #0277bd; }
+        .btn-history:hover { color: #01579b; }
+
+        .total-consumido { font-weight: bold; color: #2e7d32; }
+        
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); max-height: 90vh; display: flex; flex-direction: column; }
+        .modal-content-large { max-width: 1000px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .modal-header h3 { margin: 0; color: #4A3B32; }
+        .btn-close { background: none; border: none; font-size: 1.5rem; color: #999; cursor: pointer; }
+        
+        .modal-content form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+        .modal-body { overflow-y: auto; padding-right: 5px; flex: 1; min-height: 0; }
+        .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group-full { grid-column: span 2; }
+        .modal-body .form-group { margin-bottom: 15px; }
+        .modal-body label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; font-size: 0.9rem; }
+        .modal-body input, .modal-body select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.95rem; font-family: inherit; box-sizing: border-box; }
+        .modal-body input:focus, .modal-body select:focus { border-color: #c62828; outline: none; }
+        
+        .btn-cancel { background-color: #f5f5f5; color: #333; border: 1px solid #ddd; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-cancel:hover { background-color: #e0e0e0; }
+        .btn-save { background-color: #c62828; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-save:hover { background-color: #b71c1c; }
+        .btn-excel { background-color: #2e7d32; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-excel:hover { background-color: #1b5e20; }
+        
+        #alertContainer { margin-bottom: 15px; }
+
+        /* Estilos para el historial */
+        .history-client-info { background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #c62828; }
+        .history-client-info h4 { margin: 0 0 5px 0; color: #333; }
+        .history-client-info p { margin: 0; color: #666; font-size: 0.9rem; }
+    </style>
+</head>
+<body class="iframe-body">
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-users"></i> Gestión de Clientes</h2>
+                <p>Visualización, registro y análisis del historial de los clientes.</p>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="action-bar">
+            <div class="filter-section">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar por DNI/RUC, Nombre o Correo...">
+                </div>
+                <button class="btn-clear" id="btnLimpiar" title="Limpiar búsqueda">
+                    <i class="fa-solid fa-eraser"></i>
+                </button>
+            </div>
+            
+            <div class="buttons-section">
+                <button class="btn-primary" id="btnNuevoTipoCliente" style="background-color: #2196F3;">
+                    <i class="fa-solid fa-plus"></i> Nuevo Tipo
+                </button>
+                <button class="btn-primary" id="btnNuevoCliente">
+                    <i class="fa-solid fa-plus"></i> Registrar Cliente
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive-wrap">
+            <table class="data-table" id="clientesTable">
+                <thead>
+                    <tr>
+                        <th>DNI / RUC</th>
+                        <th>Nombre y Apellido / Razón Social</th>
+                        <th>Teléfono</th>
+                        <th>Correo Electrónico</th>
+                        <th>Última Compra</th>
+                        <th>Total Consumido</th>
+                        <th>Estado</th>
+                        <th style="text-align: center;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 20px;">Cargando clientes...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="clientesPagination" class="pagination-bar"></div>
+    </div>
+
+    <!-- Modal Tipo Cliente -->
+    <div class="modal-overlay" id="tipoClienteModal">
+        <form class="modal-content" id="tipoClienteForm" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-users-gear" style="color: #2196F3;"></i> Nuevo Tipo de Cliente</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="btn-cancel" id="btnCancelTipoCatModal">Cancelar</button>
+                    <button type="submit" class="btn-save" id="btnSaveTipoCliente">Guardar</button>
+                    <button type="button" class="btn-close" id="btnCloseTipoCatModal" style="margin-left: 10px;">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="modal-body-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-group">
+                        <label for="tipo_cat_nombre">Nombre del Tipo de Cliente *</label>
+                        <input type="text" id="tipo_cat_nombre" required placeholder="Ej. Corporativo">
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal Cliente -->
+    <div class="modal-overlay" id="clienteModal">
+        <form class="modal-content" id="clienteForm">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fa-solid fa-user-plus" style="color: #c62828;"></i> Registrar Cliente</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">Cancelar</button>
+                    <button type="submit" class="btn-save" id="btnSaveCliente">Guardar</button>
+                    <button type="button" class="btn-close" id="btnCloseModal" style="margin-left: 10px;">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="idcliente" name="idcliente">
+                <div class="modal-body-grid">
+                    <div class="form-group">
+                        <label for="idtipocliente">Tipo de Cliente *</label>
+                        <select id="idtipocliente" name="idtipocliente" required>
+                            <!-- Opciones cargadas por JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="nroDocumento">DNI / RUC *</label>
+                        <input type="text" id="nroDocumento" name="nroDocumento" required placeholder="Nro de Documento">
+                    </div>
+                    <div class="form-group">
+                        <label for="nombre">Nombre / Razón Social *</label>
+                        <input type="text" id="nombre" name="nombre" required placeholder="Nombre o razón social">
+                    </div>
+                    <div class="form-group">
+                        <label for="apellido">Apellido</label>
+                        <input type="text" id="apellido" name="apellido" placeholder="Apellido (opcional en empresas)">
+                    </div>
+                    <div class="form-group">
+                        <label for="telefono">Teléfono</label>
+                        <input type="text" id="telefono" name="telefono" placeholder="Ej. 999888777">
+                    </div>
+                    <div class="form-group">
+                        <label for="correo">Correo Electrónico</label>
+                        <input type="email" id="correo" name="correo" placeholder="cliente@correo.com">
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Modal Historial -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-content modal-content-large">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-clock-rotate-left" style="color: #0277bd;"></i> Historial de Ventas</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="btn-excel" id="btnExportarExcel">
+                        <i class="fa-solid fa-file-excel"></i> Descargar Excel
+                    </button>
+                    <button type="button" class="btn-close" id="btnCloseHistoryModal" style="margin-left: 10px;">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="history-client-info">
+                    <h4 id="historyClientName">Cargando...</h4>
+                    <p id="historyClientDoc">DNI/RUC: -</p>
+                </div>
+                
+                <div class="table-responsive-wrap">
+                    <table class="data-table" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Comprobante</th>
+                                <th>Tipo Doc.</th>
+                                <th>Total</th>
+                                <th>Método de Pago</th>
+                                <th>Vendedor</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 20px;">Cargando historial...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Enviar a WhatsApp -->
+    <div id="waModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:3000; justify-content:center; align-items:center;">
+        <div style="background:white; padding:25px; border-radius:8px; width:320px; text-align:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <h3 style="margin-top:0; color:#25D366; font-size:1.3rem;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</h3>
+            <p style="font-size:0.9rem; color:#555;">El PDF se descargó. Ingresa el número para abrir el chat y enviárselo.</p>
+            <input type="text" id="waTelefono" placeholder="Número (ej. 999888777)" style="width:100%; margin:15px 0; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:1rem; text-align:center;">
+            <div style="display:flex; justify-content:center; gap:10px;">
+                <button id="btnWaCerrar" class="btn-cancel" style="flex:1;">Cerrar</button>
+                <button id="btnWaEnviar" style="background:#25D366; color:white; border:none; border-radius:4px; padding:10px; cursor:pointer; font-weight:bold; flex:1;">Abrir Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENEDOR OCULTO PARA EL TICKET TÉRMICO -->
+    <div style="display: none;">
+        <div id="ticketContainer" style="width: 300px; padding: 10px; font-family: monospace; color: #000; font-size: 12px; background: white; margin: 0; line-height: 1.2;">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <h3 style="margin: 0; font-size: 14px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
+                <p style="margin: 2px 0;">JR. TAHUANTINSUYO 500</p>
+                <p style="margin: 2px 0;">TARAPOTO - SAN MARTÍN</p>
+                <p style="margin: 2px 0; font-weight: bold;">RUC: 20000000000</p>
+                <br>
+                <h4 style="margin: 0; font-size: 14px; text-transform: uppercase;" id="tkTipoComprobante">BOLETA ELECTRÓNICA</h4>
+                <p style="margin: 2px 0; font-weight: bold; font-size: 14px;" id="tkCorrelativo">B001 - 00000001</p>
+            </div>
+            
+            <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 5px 0; margin-bottom: 5px;">
+                <table style="width: 100%; font-size: 11px;">
+                    <tr><td style="width: 90px;">Fecha Emisión</td><td>: <span id="tkFecha"></span></td></tr>
+                    <tr><td>Señor(es)</td><td>: <span id="tkClienteNombre"></span></td></tr>
+                    <tr><td>RUC/DNI</td><td>: <span id="tkClienteDoc"></span></td></tr>
+                    <tr><td>Cajero</td><td>: <span id="tkCajero"></span></td></tr>
+                </table>
+            </div>
+
+            <table style="width: 100%; font-size: 11px; margin-bottom: 5px;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #000;">
+                        <th style="text-align: left; padding: 2px 0;">CANT</th>
+                        <th style="text-align: left; padding: 2px 0;">DESCRIPCIÓN</th>
+                        <th style="text-align: right; padding: 2px 0;">TOTAL</th>
+                    </tr>
+                </thead>
+                <tbody id="tkProductos">
+                </tbody>
+            </table>
+
+            <div style="border-top: 1px dashed #000; padding-top: 5px; margin-bottom: 5px;">
+                <table style="width: 100%; font-size: 11px;">
+                    <tr><td style="text-align: right;">OP. GRAVADA : </td><td style="text-align: right; width: 60px;">S/ <span id="tkSubtotal">0.00</span></td></tr>
+                    <tr><td style="text-align: right;">DESCUENTO : </td><td style="text-align: right;">S/ <span id="tkDescuento">0.00</span></td></tr>
+                    <tr><td style="text-align: right;">IGV (18%) : </td><td style="text-align: right;">S/ <span id="tkIgv">0.00</span></td></tr>
+                    <tr>
+                        <td style="text-align: right; font-weight: bold; font-size: 13px;">TOTAL A PAGAR : </td>
+                        <td style="text-align: right; font-weight: bold; font-size: 13px;">S/ <span id="tkTotal">0.00</span></td>
+                    </tr>
+                </table>
+            </div>
+
+            <div style="text-align: center; font-size: 11px; margin-top: 10px;">
+                <p style="margin: 2px 0; font-weight: bold;">MEDIO PAGO: <span id="tkMedioPago"></span></p>
+                <p style="margin: 2px 0;">SON: <span id="tkTotalLetras"></span></p>
+                <br>
+                <p style="margin: 2px 0;">¡Gracias por su preferencia!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de lógica -->
+    <script src="../js/include.js"></script>
+    <script src="../js/clientes.js"></script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Descuentos</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --cp: #c62828; --cpd: #b71c1c; --ca: #4A3B32;
+            --cbg: #f5f5f5; --cc: #fff; --cb: #e0e0e0;
+            --cm: #777; --r: 10px;
+            --sh: 0 2px 12px rgba(0,0,0,.07);
+            --shL: 0 6px 30px rgba(0,0,0,.13);
+            --cok: #e8f5e9; --cokT: #2e7d32;
+            --cwn: #fff3e0; --cwnT: #e65100;
+        }
+        *{box-sizing:border-box}
+        body{background:var(--cbg);font-family:'Segoe UI',Arial,sans-serif;margin:0}
+        .pw{padding:24px 28px;max-width:1300px;margin:0 auto}
+
+        /* Header */
+        .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+        .pt{display:flex;align-items:center;gap:12px}
+        .pt .ib{background:linear-gradient(135deg,var(--cp),#e53935);color:#fff;width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;box-shadow:0 4px 12px rgba(198,40,40,.3)}
+        .pt h2{margin:0;font-size:1.65rem;color:var(--ca);font-weight:700}
+        .pt p{margin:3px 0 0;color:var(--cm);font-size:.88rem}
+
+        /* Stats */
+        .ss{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+        .sc{background:var(--cc);border-radius:var(--r);padding:14px 18px;box-shadow:var(--sh);display:flex;align-items:center;gap:14px;border-left:4px solid var(--cp)}
+        .sc.g{border-left-color:#2e7d32}.sc.o{border-left-color:#e65100}
+        .si{font-size:1.5rem;width:40px;text-align:center;color:var(--cp)}
+        .sc.g .si{color:#2e7d32}.sc.o .si{color:#e65100}
+        .sin .n{font-size:1.6rem;font-weight:700;color:var(--ca);line-height:1}
+        .sin .l{font-size:.8rem;color:var(--cm);margin-top:2px}
+
+        /* Action bar */
+        .ab{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;background:#fff;padding:14px 18px;border-radius:var(--r);box-shadow:var(--sh);flex-wrap:wrap;gap:12px}
+        .fs{display:flex;gap:10px;align-items:center;flex:1;flex-wrap:wrap}
+        .sb{position:relative;min-width:220px;flex:1;max-width:340px}
+        .sb i{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:#aaa}
+        .sb input{width:100%;padding:9px 12px 9px 34px;border:1.5px solid var(--cb);border-radius:7px;font-size:.93rem;transition:border-color .2s}
+        .sb input:focus{outline:none;border-color:var(--cp)}
+        .df{display:flex;align-items:center;gap:6px}
+        .df label{font-size:.82rem;color:var(--cm);white-space:nowrap}
+        .df input,.df select{padding:8px 10px;border:1.5px solid var(--cb);border-radius:7px;font-size:.88rem;background:#fff}
+        .df input:focus,.df select:focus{outline:none;border-color:var(--cp)}
+        .bcl{background:#f0f0f0;border:1.5px solid var(--cb);padding:8px 13px;border-radius:7px;cursor:pointer;color:#555;font-size:.9rem;transition:background .2s}
+        .bcl:hover{background:#e0e0e0}
+        .bsec{display:flex;gap:8px}
+        .bpr{background:linear-gradient(135deg,var(--cp),#e53935);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:.93rem;box-shadow:0 3px 10px rgba(198,40,40,.25);transition:transform .15s,box-shadow .15s}
+        .bpr:hover{transform:translateY(-1px);box-shadow:0 5px 16px rgba(198,40,40,.35)}
+
+        /* Table */
+        .tw{background:var(--cc);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+        .ttb{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--cb)}
+        .ttb span{font-size:.88rem;color:var(--cm)}.ttb strong{color:var(--ca)}
+        .dt{width:100%;border-collapse:collapse}
+        .dt th{background:var(--ca);color:#FAF6EE;padding:13px 16px;text-align:left;font-weight:600;font-size:.88rem;letter-spacing:.03em}
+        .dt td{padding:13px 16px;border-bottom:1px solid #f0f0f0;color:#444;vertical-align:middle;font-size:.9rem}
+        .dt tr:last-child td{border-bottom:none}
+        .dt tr:hover td{background:#fafafa}
+        .pb{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#fff3e0,#ffe0b2);color:#bf360c;padding:3px 10px;border-radius:20px;font-weight:700;font-size:.95rem;border:1px solid #ffcc80}
+        .eb{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;font-size:.82rem;font-weight:600}
+        .eb.act{background:var(--cok);color:var(--cokT)}.eb.ina{background:var(--cwn);color:var(--cwnT)}
+        .eb::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+        .ac{display:flex;gap:6px;justify-content:center}
+        .bi{width:32px;height:32px;border-radius:7px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.9rem;transition:transform .15s,opacity .15s}
+        .bi:hover{transform:scale(1.1);opacity:.85}
+        .bi.ed{background:#e3f2fd;color:#1565c0}
+        .bi.tof{background:var(--cwn);color:var(--cwnT)}
+        .bi.ton{background:var(--cok);color:var(--cokT)}
+        #ac{margin-bottom:14px}
+        .al{padding:11px 16px;border-radius:8px;font-size:.9rem;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+        .al.ok{background:#e8f5e9;color:#2e7d32;border-left:4px solid #2e7d32}
+        .al.er{background:#ffebee;color:#c62828;border-left:4px solid #c62828}
+        .es{text-align:center;padding:60px 20px;color:var(--cm)}
+        .es i{font-size:3rem;margin-bottom:14px;opacity:.4;display:block}
+
+        /* Modal */
+        .mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center;backdrop-filter:blur(2px)}
+        .mo.active{display:flex}
+        .mb{background:#fff;border-radius:14px;width:92%;max-width:520px;box-shadow:var(--shL);overflow:hidden;animation:su .25s ease}
+        @keyframes su{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+        .mh{background:linear-gradient(135deg,var(--ca),#6d5242);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+        .mh h3{margin:0;font-size:1.1rem;display:flex;align-items:center;gap:10px}
+        .bcm{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:background .2s}
+        .bcm:hover{background:rgba(255,255,255,.3)}
+        .mbdy{padding:22px}
+        .fg{margin-bottom:18px}
+        .fg label{display:block;font-size:.88rem;font-weight:600;color:#555;margin-bottom:6px}
+        .fg label .req{color:var(--cp);margin-left:2px}
+        .fg input,.fg select{width:100%;padding:10px 13px;border:1.5px solid var(--cb);border-radius:8px;font-size:.95rem;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+        .fg input:focus,.fg select:focus{outline:none;border-color:var(--cp);box-shadow:0 0 0 3px rgba(198,40,40,.1)}
+        .fg .hlp{font-size:.8rem;color:var(--cm);margin-top:4px}
+        .ig{display:flex;align-items:center}
+        .ig .sfx{padding:10px 13px;background:#f0f0f0;border:1.5px solid var(--cb);border-left:none;border-radius:0 8px 8px 0;font-size:.95rem;color:#555}
+        .ig input{border-radius:8px 0 0 8px}
+        .mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--cb);background:#fafafa}
+        .bcnl{background:#f0f0f0;border:1.5px solid #ddd;padding:9px 18px;border-radius:8px;cursor:pointer;font-weight:600;color:#555;font-size:.9rem}
+        .bcnl:hover{background:#e0e0e0}
+        .bsm{background:linear-gradient(135deg,var(--cp),#e53935);color:#fff;border:none;padding:9px 22px;border-radius:8px;cursor:pointer;font-weight:700;font-size:.9rem;box-shadow:0 3px 10px rgba(198,40,40,.25);transition:opacity .2s}
+        .bsm:hover{opacity:.9}.bsm:disabled{opacity:.6;cursor:not-allowed}
+    </style>
+</head>
+<body class="iframe-body">
+<div class="pw">
+    <header class="ph">
+        <div class="pt">
+            <div class="ib"><i class="fa-solid fa-tag"></i></div>
+            <div>
+                <h2>Gestión de Descuentos</h2>
+                <p>Crea, edita y administra los descuentos disponibles para las ventas.</p>
+            </div>
+        </div>
+    </header>
+
+    <div class="ss">
+        <div class="sc">
+            <div class="si"><i class="fa-solid fa-tags"></i></div>
+            <div class="sin"><div class="n" id="statTotal">—</div><div class="l">Total descuentos</div></div>
+        </div>
+        <div class="sc g">
+            <div class="si"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="sin"><div class="n" id="statActivos">—</div><div class="l">Activos</div></div>
+        </div>
+        <div class="sc o">
+            <div class="si"><i class="fa-solid fa-circle-pause"></i></div>
+            <div class="sin"><div class="n" id="statInactivos">—</div><div class="l">Inactivos</div></div>
+        </div>
+    </div>
+
+    <div id="ac"></div>
+
+    <div class="ab">
+        <div class="fs">
+            <div class="sb">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre...">
+            </div>
+            <div class="df">
+                <label>Estado:</label>
+                <select id="filterEstado">
+                    <option value="">Todos</option>
+                    <option value="true">Activo</option>
+                    <option value="false">Inactivo</option>
+                </select>
+            </div>
+            <div class="df">
+                <label>% min:</label>
+                <input type="number" id="filterPctMin" placeholder="0" min="0" max="100" style="width:72px">
+            </div>
+            <div class="df">
+                <label>% max:</label>
+                <input type="number" id="filterPctMax" placeholder="100" min="0" max="100" style="width:72px">
+            </div>
+            <button class="bcl" id="btnLimpiar"><i class="fa-solid fa-eraser"></i> Limpiar</button>
+        </div>
+        <div class="bsec">
+            <button class="bpr" id="btnNuevoDescuento"><i class="fa-solid fa-plus"></i> Nuevo Descuento</button>
+        </div>
+    </div>
+
+    <div class="tw">
+        <div class="ttb">
+            <span>Mostrando <strong id="countVisible">0</strong> de <strong id="countTotal">0</strong> descuentos</span>
+        </div>
+        <div class="table-responsive-wrap">
+        <table class="dt">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nombre del Descuento</th>
+                    <th>Porcentaje</th>
+                    <th>Estado</th>
+                    <th style="text-align:center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="descuentosTbody">
+                <tr><td colspan="5" style="text-align:center;padding:40px"><i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;color:#ccc"></i></td></tr>
+            </tbody>
+        </table>
+        </div>
+        <div id="descuentosPagination" class="pagination-bar"></div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="mo" id="descuentoModal">
+    <div class="mb">
+        <div class="mh">
+            <h3 id="modalTitle"><i class="fa-solid fa-tag"></i> Nuevo Descuento</h3>
+            <button class="bcm" id="btnCloseModal">&times;</button>
+        </div>
+        <div class="mbdy">
+            <input type="hidden" id="iddescuento">
+            <div class="fg">
+                <label for="modalNombre">Nombre del Descuento <span class="req">*</span></label>
+                <input type="text" id="modalNombre" placeholder="Ej. Descuento Verano, Oferta del Dia..." maxlength="100">
+            </div>
+            <div class="fg">
+                <label for="modalPorcentaje">Porcentaje de Descuento <span class="req">*</span></label>
+                <div class="ig">
+                    <input type="number" id="modalPorcentaje" placeholder="0" min="0" max="100" step="0.01">
+                    <span class="sfx">%</span>
+                </div>
+                <div class="hlp">Ingresa un valor entre 0 y 100.</div>
+            </div>
+            <div class="fg" id="grupoEstado" style="display:none">
+                <label for="modalEstado">Estado</label>
+                <select id="modalEstado">
+                    <option value="true">Activo</option>
+                    <option value="false">Inactivo</option>
+                </select>
+            </div>
+        </div>
+        <div class="mf">
+            <button class="bcnl" id="btnCancelModal">Cancelar</button>
+            <button class="bsm" id="btnGuardar"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/include.js"></script>
+    <script src="../js/descuentos.js"></script>
+</body>
+</html>

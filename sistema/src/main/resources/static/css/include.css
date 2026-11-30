@@ -1,0 +1,320 @@
+/* include.css - Estilos para el Header Global y Sidebar del Prototipo */
+
+.main-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #4A3B32;
+    color: #FAF6EE;
+    padding: 10px 20px;
+    height: 70px;
+    box-sizing: border-box;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    flex-shrink: 0;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.btn-menu {
+    background: none;
+    border: none;
+    color: #FAF6EE;
+    font-size: 1.4rem;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.btn-menu:hover {
+    background-color: rgba(250, 246, 238, 0.12);
+}
+
+.logo-empresa {
+    height: 48px;
+    object-fit: contain;
+}
+
+.header-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.header-info h1 {
+    font-size: 1.05rem;
+    margin: 0 0 3px 0;
+    color: #FAF6EE;
+    font-weight: 600;
+}
+
+.user-details {
+    display: flex;
+    gap: 15px;
+    font-size: 0.82rem;
+    color: rgba(250, 246, 238, 0.85);
+    flex-wrap: wrap;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.caja-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: rgba(250, 246, 238, 0.1);
+    padding: 5px 12px;
+    border-radius: 4px;
+}
+
+.caja-status .status-text {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.78rem;
+}
+
+.caja-status strong {
+    font-size: 0.88rem;
+    color: #FAF6EE;
+}
+
+.action-btn {
+    text-decoration: none;
+    color: #FAF6EE;
+    background-color: rgba(250, 246, 238, 0.1);
+    padding: 8px 14px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    transition: background-color 0.2s;
+    position: relative;
+}
+
+.action-btn:hover {
+    background-color: rgba(250, 246, 238, 0.2);
+}
+
+.logout-btn {
+    background-color: #A63A2B;
+    color: #FAF6EE;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.logout-btn:hover {
+    background-color: #8A2D20;
+}
+
+/* =========================================
+   SHELL PRINCIPAL Y SIDEBAR LATERAL
+   ========================================= */
+
+body.has-app-shell {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    display: block !important;
+    height: 100vh !important;
+}
+
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+}
+
+.app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.app-sidebar {
+    width: 255px;
+    min-width: 255px;
+    background-color: #3D3028;
+    color: #FAF6EE;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    border-right: 1px solid rgba(250, 246, 238, 0.08);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.15);
+    transition: width 0.25s ease, min-width 0.25s ease;
+    z-index: 900;
+}
+
+.app-sidebar.collapsed {
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-right: none;
+}
+
+.app-sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.app-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(250, 246, 238, 0.2);
+    border-radius: 4px;
+}
+
+.sidebar-nav {
+    padding: 12px 0 24px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sidebar-section {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 4px;
+}
+
+.sidebar-section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(250, 246, 238, 0.5);
+    padding: 10px 18px 4px 18px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 18px;
+    color: rgba(250, 246, 238, 0.88);
+    text-decoration: none;
+    font-size: 0.9rem;
+    border-left: 3px solid transparent;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+}
+
+.sidebar-link i {
+    width: 18px;
+    text-align: center;
+    font-size: 0.95rem;
+    color: rgba(250, 246, 238, 0.75);
+}
+
+.sidebar-link:hover {
+    background-color: rgba(250, 246, 238, 0.08);
+    color: #ffffff;
+}
+
+.sidebar-link.active {
+    background-color: #A63A2B;
+    color: #ffffff;
+    border-left-color: #FAF6EE;
+    font-weight: 600;
+}
+
+.sidebar-link.active i {
+    color: #ffffff;
+}
+
+.app-main-content {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto;
+    padding: 20px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.app-main-content.no-padding {
+    padding: 0;
+}
+
+@media (max-width: 900px) {
+    .user-details {
+        display: none;
+    }
+    .app-sidebar {
+        position: fixed;
+        top: 70px;
+        bottom: 0;
+        left: 0;
+    }
+    .app-sidebar.collapsed {
+        width: 0;
+        min-width: 0;
+    }
+    .app-main-content {
+        padding: 12px;
+    }
+    .filter-section {
+        min-width: 0 !important;
+        flex-wrap: wrap !important;
+    }
+}
+
+.table-responsive-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 8px;
+}
+
+.pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 8px 4px;
+    font-size: 0.88rem;
+    color: #555;
+}
+
+.pagination-btns {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-page {
+    background: #ffffff;
+    border: 1px solid #d0d7de;
+    color: #4A3B32;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.btn-page:hover:not(:disabled) {
+    background: #f5f0ea;
+    border-color: #4A3B32;
+}
+
+.btn-page:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

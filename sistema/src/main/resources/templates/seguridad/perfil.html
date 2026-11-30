@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración de Perfil</title>
+    <!-- Incluir CSS global -->
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+</head>
+<body class="iframe-body">
+    <div class="profile-container">
+        <header class="profile-header">
+            <h2><i class="fa-solid fa-user-gear"></i> Configuración de Perfil</h2>
+            <p>Modifica los datos del perfil propio o de cualquier usuario del sistema.</p>
+        </header>        <!-- Sección separada para Crear Usuario -->
+        <div class="user-selector-group" style="display: flex; justify-content: space-between; align-items: center; background-color: #f8f9fa; border: 1px solid #e0e0e0; margin-bottom: 20px;">
+            <div>
+                <strong><i class="fa-solid fa-user-plus"></i> Registrar Nuevo Empleado</strong>
+                <p style="margin: 0; font-size: 0.85rem; color: #666;">Añade un nuevo trabajador al sistema asignándole un rol.</p>
+            </div>
+            <button type="button" id="btnNuevoUsuario" class="btn-save" style="background-color: #2e7d32; padding: 10px 15px;">
+                <i class="fa-solid fa-plus"></i> Crear Nuevo Usuario
+            </button>
+        </div>
+
+        <!-- Selector de usuario (Solo Admin) -->
+        <div class="user-selector-group" id="mainUserSelectorGroup">
+            <label for="userSelector"><i class="fa-solid fa-users"></i> Seleccionar Usuario a Modificar:</label>
+            <select id="userSelector" class="form-control">
+                <!-- Se cargará dinámicamente con JS -->
+            </select>
+        </div>
+
+        <!-- Alertas de estado -->
+        <div id="alertContainer" class="alert-container" style="display: none;"></div>
+
+        <!-- Formulario de Configuración -->
+        <form id="profileForm" class="profile-form">
+            <div class="form-grid">
+                <!-- DNI (Solo Lectura) -->
+                <div class="form-group">
+                    <label for="dni"><i class="fa-solid fa-id-card"></i> Número de DNI:</label>
+                    <input type="text" id="dni" class="form-control disabled-input" readonly disabled />
+                    <small class="help-text">El DNI es un identificador único y no se puede modificar.</small>
+                </div>
+
+                <!-- Nombre -->
+                <div class="form-group">
+                    <label for="nombre"><i class="fa-solid fa-user"></i> Nombre:</label>
+                    <input type="text" id="nombre" class="form-control" required />
+                </div>
+
+                <!-- Apellido -->
+                <div class="form-group">
+                    <label for="apellido"><i class="fa-solid fa-user"></i> Apellido:</label>
+                    <input type="text" id="apellido" class="form-control" required />
+                </div>
+
+                <!-- Correo -->
+                <div class="form-group">
+                    <label for="correo"><i class="fa-solid fa-envelope"></i> Correo Electrónico:</label>
+                    <input type="email" id="correo" class="form-control" required />
+                </div>
+
+                <!-- Dirección -->
+                <div class="form-group">
+                    <label for="direccion"><i class="fa-solid fa-location-dot"></i> Dirección:</label>
+                    <input type="text" id="direccion" class="form-control" />
+                </div>
+
+                <!-- Teléfono -->
+                <div class="form-group">
+                    <label for="telefono"><i class="fa-solid fa-phone"></i> Teléfono:</label>
+                    <input type="text" id="telefono" class="form-control" />
+                </div>
+
+                <!-- Selector de Rol -->
+                <div class="form-group">
+                    <label for="rol"><i class="fa-solid fa-user-shield"></i> Rol:</label>
+                    <select id="rol" class="form-control" required>
+                        <!-- Cargados dinámicamente -->
+                    </select>
+                </div>
+
+                <!-- Selector de Estado -->
+                <div class="form-group">
+                    <label for="estado"><i class="fa-solid fa-toggle-on"></i> Estado:</label>
+                    <select id="estado" class="form-control" required>
+                        <option value="1">Activo</option>
+                        <option value="0">Inactivo</option>
+                    </select>
+                </div>
+
+                <!-- Nueva Contraseña -->
+                <div class="form-group full-width">
+                    <label for="contrasena"><i class="fa-solid fa-key"></i> Nueva Contraseña (Opcional):</label>
+                    <input type="password" id="contrasena" class="form-control" placeholder="Dejar en blanco para mantener la contraseña actual" />
+                </div>
+            </div>
+
+            <!-- Confirmación con contraseña del Admin en sesión -->
+            <div class="confirm-box">
+                <h4><i class="fa-solid fa-lock"></i> Autorización Requerida</h4>
+                <p>Para guardar los cambios en este perfil, ingresa tu contraseña actual de administrador:</p>
+                <div class="form-group">
+                    <input type="password" id="adminPassword" class="form-control password-confirm-input" placeholder="Validación por sesión activa de Administrador" />
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="form-actions">
+                <button type="submit" id="btnGuardar" class="btn-save">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+                </button>
+            </div>
+        </form>
+
+        <!-- Formulario para Crear Nuevo Usuario (Oculto por defecto) -->
+        <form id="createUserForm" class="profile-form" style="display: none;">
+            <h3><i class="fa-solid fa-user-plus"></i> Registrar Nuevo Usuario</h3>
+            <div class="form-grid" style="margin-top: 15px;">
+                <div class="form-group">
+                    <label for="new_dni"><i class="fa-solid fa-id-card"></i> Número de DNI:</label>
+                    <input type="text" id="new_dni" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label for="new_nombre"><i class="fa-solid fa-user"></i> Nombre:</label>
+                    <input type="text" id="new_nombre" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label for="new_apellido"><i class="fa-solid fa-user"></i> Apellido:</label>
+                    <input type="text" id="new_apellido" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label for="new_correo"><i class="fa-solid fa-envelope"></i> Correo Electrónico:</label>
+                    <input type="email" id="new_correo" class="form-control" required />
+                </div>
+                <div class="form-group">
+                    <label for="new_direccion"><i class="fa-solid fa-location-dot"></i> Dirección:</label>
+                    <input type="text" id="new_direccion" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label for="new_telefono"><i class="fa-solid fa-phone"></i> Teléfono:</label>
+                    <input type="text" id="new_telefono" class="form-control" />
+                </div>
+                <div class="form-group">
+                    <label for="new_rol"><i class="fa-solid fa-user-shield"></i> Rol:</label>
+                    <select id="new_rol" class="form-control" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="new_contrasena"><i class="fa-solid fa-key"></i> Contraseña para el Usuario:</label>
+                    <input type="password" id="new_contrasena" class="form-control" required />
+                </div>
+            </div>
+
+            <!-- Confirmación con contraseña del Admin en sesión -->
+            <div class="confirm-box" style="margin-top: 25px;">
+                <h4><i class="fa-solid fa-lock"></i> Autorización Requerida</h4>
+                <p>Para crear un nuevo usuario en el sistema, ingresa tu contraseña actual de administrador:</p>
+                <div class="form-group">
+                    <input type="password" id="adminPasswordNuevo" class="form-control password-confirm-input" placeholder="Validación por sesión activa de Administrador" />
+                </div>
+            </div>
+
+            <div class="form-actions" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="btnCancelarNuevo" class="btn-save" style="background-color: #666;">
+                    <i class="fa-solid fa-xmark"></i> Cancelar
+                </button>
+                <button type="submit" id="btnGuardarNuevo" class="btn-save">
+                    <i class="fa-solid fa-user-check"></i> Registrar Usuario
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Incluir JS -->
+    <script src="../js/include.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>

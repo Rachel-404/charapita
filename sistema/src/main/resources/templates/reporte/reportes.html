@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes y Analíticas</title>
+    <!-- FontAwesome (permitido por CSP) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js desde cdnjs (permitido por CSP) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <!-- SweetAlert2 para notificaciones -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.1/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.1/sweetalert2.min.css">
+    <!-- SheetJS (Excel) — solo el .js, el .css no existe -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <link rel="stylesheet" href="../css/reportes.css">
+    <style>
+        /* Toast de error inline por si el CDN falla */
+        #reportes-toast {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #d32f2f;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 9999;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            gap: 10px;
+            align-items: center;
+            max-width: 400px;
+        }
+        #reportes-toast.show { display: flex; }
+        #reportes-toast i { font-size: 1.2rem; }
+    </style>
+    <link rel="stylesheet" href="../css/include.css" />
+</head>
+<body>
+    <div class="reportes-layout">
+        <!-- Sidebar for Reports -->
+        <div class="sidebar-reportes">
+            <div class="sidebar-title">
+                <i class="fa-solid fa-chart-pie"></i> Analíticas
+            </div>
+            
+            <div class="filtro-global">
+                <label for="filtro-periodo">Período:</label>
+                <select id="filtro-periodo" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%; margin-bottom: 8px;">
+                    <option value="MES" selected>Último Mes</option>
+                    <option value="SEMANA">Última Semana</option>
+                    <option value="DIA">Hoy (Día)</option>
+                </select>
+                <label>Desde:</label>
+                <input type="date" id="filtro-inicio">
+                <label>Hasta:</label>
+                <input type="date" id="filtro-fin">
+                <button class="btn btn-primary" onclick="generarReporteActual()"><i class="fa-solid fa-filter"></i> Aplicar</button>
+            </div>
+
+            <ul class="nav-reportes">
+                <li class="active" onclick="switchReporte('productos', this)"><i class="fa-solid fa-box-open"></i> Productos</li>
+                <li onclick="switchReporte('clientes', this)"><i class="fa-solid fa-users"></i> Clientes</li>
+                <li onclick="switchReporte('cajas', this)"><i class="fa-solid fa-cash-register"></i> Cajas</li>
+                <li onclick="switchReporte('descuentos', this)"><i class="fa-solid fa-tags"></i> Descuentos</li>
+                <li onclick="switchReporte('pedidos', this)"><i class="fa-solid fa-truck"></i> Pedidos</li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-reportes">
+            <div class="header-actions">
+                <h2 id="reporte-title">Reporte de Productos</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button id="btnExportar" class="btn btn-success" onclick="exportarExcel()" style="display: none;">
+                        <i class="fa-solid fa-file-excel"></i> Exportar a Excel
+                    </button>
+                    <button id="btnExportarPdf" class="btn" onclick="exportarPdf()" style="background: #c62828; color: white;">
+                        <i class="fa-solid fa-file-pdf"></i> Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="loading-spinner" class="loading-state" style="display: none;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i> Cargando datos...
+            </div>
+
+            <!-- View: Productos -->
+            <div id="view-productos" class="reporte-view active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Ventas (POS)</div>
+                        <div class="kpi-value" id="kpi-ventas-monto">S/ 0.00</div>
+                        <div class="kpi-desc" id="kpi-ventas-count">0 transacciones</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-title">Total Pedidos</div>
+                        <div class="kpi-value" id="kpi-pedidos-monto">S/ 0.00</div>
+                        <div class="kpi-desc" id="kpi-pedidos-count">0 transacciones</div>
+                    </div>
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Top 10 Productos Más Vendidos</h3>
+                        <canvas id="chart-productos-top"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Top Productos con Más Mermas</h3>
+                        <canvas id="chart-productos-mermas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Clientes -->
+            <div id="view-clientes" class="reporte-view">
+                <div class="charts-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="chart-container">
+                        <h3>Clientes Más Frecuentes</h3>
+                        <canvas id="chart-clientes-frecuentes"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Mayor Ticket Promedio</h3>
+                        <canvas id="chart-clientes-ticket"></canvas>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <h3>Pedidos Pendientes de Pago (Deudores)</h3>
+                    <div class="table-responsive-wrap">
+                    <table class="data-table" id="tabla-clientes-pendientes">
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Nro. Pedido</th>
+                                <th>Fecha</th>
+                                <th>Total Deuda</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Cajas -->
+            <div id="view-cajas" class="reporte-view">
+                <div class="chart-container" style="max-height: 300px; margin-bottom: 20px;">
+                    <h3>Evolución Diaria (Tráfico y Recaudación)</h3>
+                    <canvas id="chart-cajas-evolucion"></canvas>
+                </div>
+                <div class="table-container">
+                    <h3>Resumen por Caja</h3>
+                    <div class="table-responsive-wrap">
+                    <table class="data-table" id="tabla-cajas-resumen">
+                        <thead>
+                            <tr>
+                                <th>Nombre de Caja</th>
+                                <th>Veces Abierta/Cerrada</th>
+                                <th>Dinero Total Almacenado</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Descuentos -->
+            <div id="view-descuentos" class="reporte-view">
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Top Descuentos Más Usados</h3>
+                        <canvas id="chart-descuentos-top"></canvas>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <h3>Uso de Descuentos (Detalle)</h3>
+                    <div class="table-responsive-wrap">
+                    <table class="data-table" id="tabla-descuentos-detalle">
+                        <thead>
+                            <tr>
+                                <th>Promoción / Descuento</th>
+                                <th>Veces Usado</th>
+                                <th>Total Descontado (S/)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Pedidos -->
+            <div id="view-pedidos" class="reporte-view">
+                <div class="charts-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+                    <div class="chart-container">
+                        <h3>Estados de los Pedidos</h3>
+                        <canvas id="chart-pedidos-estados"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Tipos de Entrega (Completados)</h3>
+                        <canvas id="chart-pedidos-entrega"></canvas>
+                    </div>
+                    <div class="chart-container" style="grid-column: span 3;">
+                        <h3>Top 10 Productos Más Pedidos</h3>
+                        <canvas id="chart-pedidos-top"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast de error (fallback si Swal no carga) -->
+    <div id="reportes-toast">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="reportes-toast-msg">Error al cargar datos</span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/include.js"></script>
+    <script src="../js/reportes.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<header class="main-header">
+    <div class="header-left">
+        <button id="btn-toggle-menu" class="btn-menu" type="button" title="Mostrar / Ocultar Sidebar">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <a href="dashboard/estrategico.html" data-route="dashboard/estrategico.html" class="header-logo-link">
+            <img src="img/logo.png" alt="Logo Charapita SAC" class="logo-empresa" style="cursor: pointer;">
+        </a>
+
+        <div class="header-info">
+            <h1>CARNES Y AHUMADOS CHARAPITA SAC</h1>
+            <div class="user-details">
+                <span>Bienvenido: <strong id="header-user-name">Sesión activa</strong></span>
+                <span>Rol: <strong id="header-user-role">-</strong></span>
+                <span>Fecha: <strong id="header-datetime">--/--/---- --:--:--</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="header-right">
+        <div class="caja-status" id="header-caja-container" style="cursor: pointer;" title="Estado de caja en tiempo real">
+            <i class="fa-solid fa-lock" id="header-caja-icon" style="color: #999;"></i>
+            <div class="status-text">
+                <strong id="header-caja-title">Verificando...</strong>
+                <small id="header-caja-msg">Consultando estado de caja</small>
+            </div>
+        </div>
+
+        <a href="seguridad/perfil.html" data-route="seguridad/perfil.html" class="btn-accion-caja action-btn" id="btn-header-perfil" title="Configurar Perfil">
+            <i class="fa-solid fa-user-gear"></i> Perfil
+        </a>
+
+        <a href="caja/abrir-caja.html" data-route="caja/abrir-caja.html" class="btn-accion-caja action-btn" id="btn-gestion-caja" title="Gestión de Caja">
+            <i class="fa-solid fa-cash-register"></i> Gestión de Caja
+        </a>
+
+        <button class="btn-accion-caja logout-btn" id="btn-logout" type="button" title="Cerrar Sesión">
+            <i class="fa-solid fa-right-from-bracket"></i> Salir
+        </button>
+    </div>
+</header>

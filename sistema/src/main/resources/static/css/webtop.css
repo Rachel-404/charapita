@@ -1,0 +1,968 @@
+/* ===================================================================
+   WEBTOP.CSS — Escritorio Web con Sistema de Triple Tema
+   Carnes y Ahumados Charapita SAC
+   =================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+
+/* ===================================================================
+   VARIABLES CSS — TEMA CORPORATIVO (Default)
+   Tonos rojizos/marrones oscuros de la marca Charapita
+   =================================================================== */
+
+:root,
+body[data-theme="corporativo"] {
+    /* Escritorio */
+    --dt-bg:
+        radial-gradient(ellipse at 15% 60%, rgba(166,58,43,.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 15%, rgba(74,59,50,.35) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 90%, rgba(30,15,10,.60) 0%, transparent 60%),
+        linear-gradient(145deg,#1f0e08 0%,#2e1b12 35%,#1a1008 65%,#0d0604 100%);
+    --dt-dot:      rgba(255,255,255,0.025);
+    --dt-body-bg:  #0d0806;
+
+    /* Taskbar */
+    --tb-bg:      linear-gradient(180deg, rgba(50,32,22,.97) 0%, rgba(28,17,11,.99) 100%);
+    --tb-border:  rgba(255,255,255,0.07);
+    --tb-shadow:  0 -3px 24px rgba(0,0,0,.5);
+    --tb-text:    #FAF6EE;
+    --tb-text-muted: rgba(250,246,238,0.65);
+    --tb-divider: rgba(255,255,255,0.1);
+
+    /* Items de ventanas en taskbar */
+    --tb-item-bg:           rgba(250,246,238,0.07);
+    --tb-item-border:       rgba(255,255,255,0.08);
+    --tb-item-text:         rgba(250,246,238,0.70);
+    --tb-item-hover-bg:     rgba(250,246,238,0.14);
+    --tb-item-hover-text:   #FAF6EE;
+    --tb-item-active-bg:    rgba(166,58,43,0.45);
+    --tb-item-active-border:rgba(166,58,43,0.55);
+    --tb-item-indicator:    #A63A2B;
+
+    /* Botones de acción */
+    --tb-btn-bg:    rgba(250,246,238,0.07);
+    --tb-btn-border:rgba(255,255,255,0.09);
+    --tb-btn-text:  rgba(250,246,238,0.80);
+    --tb-btn-hover: rgba(250,246,238,0.15);
+
+    /* Acento y colores especiales */
+    --accent:          #A63A2B;
+    --logout-bg:       rgba(166,58,43,0.20);
+    --logout-border:   rgba(166,58,43,0.35);
+    --logout-hover:    rgba(166,58,43,0.40);
+    --bell-bg:         rgba(166,58,43,0.25);
+    --bell-border:     rgba(166,58,43,0.40);
+    --bell-hover:      rgba(166,58,43,0.40);
+    --badge-bg:        #ffffff;
+    --badge-text:      #A63A2B;
+    --caja-bg:         rgba(250,246,238,0.07);
+    --caja-border:     rgba(255,255,255,0.09);
+    --caja-text:       #FAF6EE;
+    --caja-text-muted: rgba(250,246,238,0.50);
+
+    /* Selector de tema */
+    --sel-bg:     rgba(250,246,238,0.07);
+    --sel-border: rgba(255,255,255,0.09);
+    --sel-text:   rgba(250,246,238,0.80);
+    --sel-opt-bg: #2e1b12;
+
+    /* Ventanas flotantes */
+    --win-header:         linear-gradient(180deg,#5e4d41 0%,#4A3B32 100%);
+    --win-header-focused: linear-gradient(180deg,#6e5c50 0%,#58483d 100%);
+    --win-header-text:    #FAF6EE;
+    --win-body-bg:        #ffffff;
+    --win-border:         rgba(0,0,0,0.35);
+    --win-shadow:         0 24px 64px rgba(0,0,0,.65), 0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12);
+    --win-btn-hover:      rgba(255,255,255,0.16);
+
+    /* Íconos de escritorio */
+    --icon-label:          #FAF6EE;
+    --icon-label-shadow:   0 1px 5px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.70);
+    --icon-hover-bg:       rgba(250,246,238,0.10);
+    --icon-active-bg:      rgba(166,58,43,0.28);
+    --icon-selected-bg:    rgba(166,58,43,0.22);
+    --icon-selected-border:rgba(166,58,43,0.55);
+
+    /* Menú contextual */
+    --ctx-bg:         rgba(22,14,10,0.96);
+    --ctx-border:     rgba(255,255,255,0.10);
+    --ctx-text:       rgba(250,246,238,0.82);
+    --ctx-item-hover: rgba(166,58,43,0.30);
+    --ctx-separator:  rgba(255,255,255,0.08);
+}
+
+
+/* ===================================================================
+   TEMA OSCURO — Gris profundo con acentos azul-violeta modernos
+   =================================================================== */
+
+body[data-theme="dark"] {
+    --dt-bg:
+        radial-gradient(ellipse at 20% 70%, rgba(80,100,220,.07) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 20%, rgba(60,60,120,.15) 0%, transparent 55%),
+        linear-gradient(145deg,#07070f 0%,#0e0e1a 35%,#090912 65%,#050508 100%);
+    --dt-dot:      rgba(255,255,255,0.018);
+    --dt-body-bg:  #07070f;
+
+    --tb-bg:      linear-gradient(180deg, rgba(10,10,18,.97) 0%, rgba(5,5,10,.99) 100%);
+    --tb-border:  rgba(255,255,255,0.06);
+    --tb-shadow:  0 -3px 24px rgba(0,0,0,.65);
+    --tb-text:    #dde0f5;
+    --tb-text-muted: rgba(221,224,245,0.58);
+    --tb-divider: rgba(255,255,255,0.08);
+
+    --tb-item-bg:            rgba(255,255,255,0.06);
+    --tb-item-border:        rgba(255,255,255,0.07);
+    --tb-item-text:          rgba(221,224,245,0.62);
+    --tb-item-hover-bg:      rgba(255,255,255,0.12);
+    --tb-item-hover-text:    #dde0f5;
+    --tb-item-active-bg:     rgba(92,124,250,0.35);
+    --tb-item-active-border: rgba(92,124,250,0.55);
+    --tb-item-indicator:     #5c7cfa;
+
+    --tb-btn-bg:    rgba(255,255,255,0.06);
+    --tb-btn-border:rgba(255,255,255,0.08);
+    --tb-btn-text:  rgba(221,224,245,0.78);
+    --tb-btn-hover: rgba(255,255,255,0.12);
+
+    --accent:        #5c7cfa;
+    --logout-bg:     rgba(92,124,250,0.14);
+    --logout-border: rgba(92,124,250,0.28);
+    --logout-hover:  rgba(92,124,250,0.30);
+    --bell-bg:       rgba(92,124,250,0.18);
+    --bell-border:   rgba(92,124,250,0.35);
+    --bell-hover:    rgba(92,124,250,0.32);
+    --badge-bg:      #5c7cfa;
+    --badge-text:    #ffffff;
+    --caja-bg:       rgba(255,255,255,0.06);
+    --caja-border:   rgba(255,255,255,0.08);
+    --caja-text:     #dde0f5;
+    --caja-text-muted: rgba(221,224,245,0.48);
+
+    --sel-bg:     rgba(255,255,255,0.06);
+    --sel-border: rgba(255,255,255,0.08);
+    --sel-text:   rgba(221,224,245,0.78);
+    --sel-opt-bg: #0e0e1a;
+
+    --win-header:         linear-gradient(180deg,#22223a 0%,#16162a 100%);
+    --win-header-focused: linear-gradient(180deg,#2e2e50 0%,#1e1e3a 100%);
+    --win-header-text:    #dde0f5;
+    --win-body-bg:        #0f0f1e;
+    --win-border:         rgba(255,255,255,0.07);
+    --win-shadow:         0 24px 64px rgba(0,0,0,.80), 0 6px 18px rgba(0,0,0,.60), inset 0 1px 0 rgba(255,255,255,.06);
+    --win-btn-hover:      rgba(255,255,255,0.14);
+
+    --icon-label:          #dde0f5;
+    --icon-label-shadow:   0 1px 4px rgba(0,0,0,0.85), 0 0 10px rgba(0,0,0,0.55);
+    --icon-hover-bg:       rgba(255,255,255,0.08);
+    --icon-active-bg:      rgba(92,124,250,0.22);
+    --icon-selected-bg:    rgba(92,124,250,0.18);
+    --icon-selected-border:rgba(92,124,250,0.50);
+
+    --ctx-bg:         rgba(8,8,16,0.97);
+    --ctx-border:     rgba(255,255,255,0.08);
+    --ctx-text:       rgba(221,224,245,0.85);
+    --ctx-item-hover: rgba(92,124,250,0.25);
+    --ctx-separator:  rgba(255,255,255,0.07);
+}
+
+
+/* ===================================================================
+   TEMA CLARO — Fondo gris azulado con acentos azul marino
+   =================================================================== */
+
+body[data-theme="light"] {
+    --dt-bg:
+        radial-gradient(ellipse at 20% 50%, rgba(30,64,112,.05) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 20%, rgba(30,64,112,.04) 0%, transparent 55%),
+        linear-gradient(145deg,#d8e2ef 0%,#e2eaf4 35%,#d4dfe9 65%,#cad5e2 100%);
+    --dt-dot:      rgba(0,0,0,0.045);
+    --dt-body-bg:  #cad5e2;
+
+    --tb-bg:      linear-gradient(180deg, rgba(235,240,248,.98) 0%, rgba(222,230,242,.99) 100%);
+    --tb-border:  rgba(0,0,0,0.12);
+    --tb-shadow:  0 -2px 16px rgba(0,0,0,.12);
+    --tb-text:    #1a1a2e;
+    --tb-text-muted: rgba(26,26,46,0.58);
+    --tb-divider: rgba(0,0,0,0.12);
+
+    --tb-item-bg:            rgba(0,0,0,0.05);
+    --tb-item-border:        rgba(0,0,0,0.10);
+    --tb-item-text:          rgba(26,26,46,0.62);
+    --tb-item-hover-bg:      rgba(0,0,0,0.10);
+    --tb-item-hover-text:    #1a1a2e;
+    --tb-item-active-bg:     rgba(30,64,112,0.18);
+    --tb-item-active-border: rgba(30,64,112,0.38);
+    --tb-item-indicator:     #1e4070;
+
+    --tb-btn-bg:    rgba(0,0,0,0.05);
+    --tb-btn-border:rgba(0,0,0,0.10);
+    --tb-btn-text:  rgba(26,26,46,0.72);
+    --tb-btn-hover: rgba(0,0,0,0.10);
+
+    --accent:        #1e4070;
+    --logout-bg:     rgba(180,30,30,0.08);
+    --logout-border: rgba(180,30,30,0.20);
+    --logout-hover:  rgba(180,30,30,0.14);
+    --bell-bg:       rgba(30,64,112,0.10);
+    --bell-border:   rgba(30,64,112,0.25);
+    --bell-hover:    rgba(30,64,112,0.18);
+    --badge-bg:      #1e4070;
+    --badge-text:    #ffffff;
+    --caja-bg:       rgba(0,0,0,0.05);
+    --caja-border:   rgba(0,0,0,0.10);
+    --caja-text:     #1a1a2e;
+    --caja-text-muted: rgba(26,26,46,0.50);
+
+    --sel-bg:     rgba(0,0,0,0.05);
+    --sel-border: rgba(0,0,0,0.10);
+    --sel-text:   rgba(26,26,46,0.72);
+    --sel-opt-bg: #f0f4f8;
+
+    --win-header:         linear-gradient(180deg,#2d5a8e 0%,#1e4070 100%);
+    --win-header-focused: linear-gradient(180deg,#3a6faa 0%,#2a5090 100%);
+    --win-header-text:    #ffffff;
+    --win-body-bg:        #ffffff;
+    --win-border:         rgba(0,0,0,0.15);
+    --win-shadow:         0 16px 48px rgba(0,0,0,.20), 0 4px 12px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.80);
+    --win-btn-hover:      rgba(255,255,255,0.18);
+
+    --icon-label:          #1a1a2e;
+    --icon-label-shadow:   0 1px 2px rgba(255,255,255,0.70);
+    --icon-hover-bg:       rgba(30,64,112,0.10);
+    --icon-active-bg:      rgba(30,64,112,0.15);
+    --icon-selected-bg:    rgba(30,64,112,0.12);
+    --icon-selected-border:rgba(30,64,112,0.40);
+
+    --ctx-bg:         rgba(245,248,252,0.97);
+    --ctx-border:     rgba(0,0,0,0.12);
+    --ctx-text:       rgba(26,26,46,0.85);
+    --ctx-item-hover: rgba(30,64,112,0.10);
+    --ctx-separator:  rgba(0,0,0,0.08);
+}
+
+
+/* ===================================================================
+   RESET Y BASE
+   =================================================================== */
+
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--dt-body-bg);
+    transition: background-color 0.3s ease;
+}
+
+
+/* ===================================================================
+   ESCRITORIO — ocupa todo el espacio encima de la taskbar (52px)
+   =================================================================== */
+
+#desktop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 52px;
+    overflow: hidden;
+    user-select: none;
+    background: var(--dt-bg);
+    transition: background 0.4s ease;
+}
+
+/* Patrón de puntos sobre el fondo del escritorio */
+#desktop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, var(--dt-dot) 1px, transparent 0);
+    background-size: 36px 36px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+
+/* ===================================================================
+   CUADRÍCULA DE ÍCONOS
+   Flujo: columna → envuelve a la derecha (estilo escritorio Windows)
+   =================================================================== */
+
+#desktop-icons {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    z-index: 1;
+    pointer-events: none;
+}
+
+
+/* ===================================================================
+   ÍCONO DE ACCESO DIRECTO INDIVIDUAL
+   =================================================================== */
+
+.desktop-icon {
+    width: 84px;
+    height: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 4px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    pointer-events: all;
+    position: relative;
+    transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.desktop-icon:hover {
+    background-color: var(--icon-hover-bg);
+    transform: scale(1.06);
+}
+
+.desktop-icon:active {
+    background-color: var(--icon-active-bg);
+    transform: scale(0.96);
+}
+
+.desktop-icon.selected {
+    background-color: var(--icon-selected-bg);
+    outline: 1px solid var(--icon-selected-border);
+}
+
+/* Cuadrado del ícono — contiene el glyph FontAwesome */
+.desktop-icon .icon-img {
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+/* El ícono FontAwesome dentro del cuadrado — tamaño explícito y visible */
+.desktop-icon .icon-img i {
+    font-size: 1.65rem !important;
+    color: #ffffff !important;
+    line-height: 1;
+    display: block;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+}
+
+/* Soporte para FA JS/SVG: cuando FA convierte <i> en <svg> */
+.desktop-icon .icon-img svg {
+    width: 1.65rem !important;
+    height: 1.65rem !important;
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+}
+
+.desktop-icon .icon-img svg path {
+    fill: #ffffff !important;
+}
+
+.desktop-icon:hover .icon-img {
+    transform: translateY(-3px);
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Etiqueta del ícono */
+.desktop-icon .icon-label {
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--icon-label);
+    text-align: center;
+    line-height: 1.25;
+    max-width: 82px;
+    text-shadow: var(--icon-label-shadow);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.3s ease;
+}
+
+/* Tooltip al hacer hover prolongado */
+.desktop-icon::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: -26px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ctx-bg);
+    border: 1px solid var(--ctx-border);
+    color: var(--ctx-text);
+    font-size: 0.64rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease 0.4s;
+    z-index: 99999;
+}
+
+.desktop-icon:hover::after { opacity: 1; }
+
+
+/* ===================================================================
+   FONDOS DE COLOR POR CATEGORÍA (íconos del escritorio)
+   Colores vivos que funcionan en los tres temas.
+   =================================================================== */
+
+/* Inventario — Verde esmeralda */
+.icon-green   { background: linear-gradient(145deg, #2e7d4f 0%, #1a5232 100%); }
+
+/* Clientes — Azul océano */
+.icon-blue    { background: linear-gradient(145deg, #1a6ab5 0%, #0c3870 100%); }
+
+/* Caja — Naranja ámbar */
+.icon-orange  { background: linear-gradient(145deg, #d95e00 0%, #7a2e00 100%); }
+
+/* Ventas — Carmesí Charapita */
+.icon-crimson { background: linear-gradient(145deg, #b03a2b 0%, #5c1a10 100%); }
+
+/* Pedidos — Violeta profundo */
+.icon-purple  { background: linear-gradient(145deg, #7b1fa2 0%, #3d0062 100%); }
+
+/* Seguridad — Gris pizarra azulado */
+.icon-slate   { background: linear-gradient(145deg, #455a64 0%, #1e2f36 100%); }
+
+/* Tesorería — Teal oscuro */
+.icon-teal    { background: linear-gradient(145deg, #00796b 0%, #003d35 100%); }
+
+/* Estratégico — Dorado ejecutivo */
+.icon-gold    { background: linear-gradient(145deg, #b8860b 0%, #6b4e08 100%); }
+
+
+/* ===================================================================
+   VENTANAS FLOTANTES
+   =================================================================== */
+
+.window {
+    position: absolute;
+    width: 880px;
+    height: 580px;
+    min-width: 380px;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px 10px 6px 6px;
+    border: 1px solid var(--win-border);
+    overflow: hidden;
+    resize: both;
+    box-shadow: var(--win-shadow);
+    background: var(--win-body-bg);
+    transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Barra de título */
+.window-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 6px 0 12px;
+    background: var(--win-header);
+    border-bottom: 1px solid rgba(0,0,0,0.2);
+    cursor: move;
+    user-select: none;
+    flex-shrink: 0;
+    transition: background 0.3s ease;
+}
+
+.window-header-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    overflow: hidden;
+}
+
+.window-header-icon {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.72);
+    flex-shrink: 0;
+}
+
+.window-title {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--win-header-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.25px;
+}
+
+/* Botones de control (minimizar / maximizar / cerrar) */
+.window-controls {
+    display: flex;
+    gap: 1px;
+    flex-shrink: 0;
+    margin-left: 6px;
+}
+
+.window-controls button {
+    width: 32px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.window-controls button:hover {
+    background-color: var(--win-btn-hover);
+    color: #fff;
+}
+
+.btn-close:hover {
+    background-color: #c62828 !important;
+    color: #fff !important;
+}
+
+/* Cuerpo de la ventana */
+.window-body {
+    flex: 1;
+    overflow: hidden;
+    background: var(--win-body-bg);
+    transition: background-color 0.3s ease;
+}
+
+.window-body iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+}
+
+/* --- Estados dinámicos de la ventana --- */
+
+.window.focused .window-header {
+    background: var(--win-header-focused);
+}
+
+.window.maximized {
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    resize: none;
+}
+
+.window.minimized {
+    opacity: 0;
+    transform: scale(0.82) translateY(28px);
+    pointer-events: none;
+}
+
+@keyframes windowOpen {
+    from { opacity: 0; transform: scale(0.90) translateY(18px); }
+    to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+.window.opening {
+    animation: windowOpen 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+
+/* ===================================================================
+   BARRA DE TAREAS UNIFICADA INFERIOR
+   =================================================================== */
+
+#taskbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    background: var(--tb-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--tb-border);
+    box-shadow: var(--tb-shadow);
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+/* ---- Sección izquierda: logo + datos del usuario ---- */
+.tb-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 0 10px;
+    flex-shrink: 0;
+}
+
+.tb-logo-link { display: flex; align-items: center; }
+
+.tb-logo {
+    height: 38px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5));
+}
+
+.tb-user-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+}
+
+.tb-company-name {
+    font-size: 0.61rem;
+    font-weight: 700;
+    color: var(--tb-text);
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+    transition: color 0.3s ease;
+}
+
+.tb-user-details {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.59rem;
+    color: var(--tb-text-muted);
+    white-space: nowrap;
+    transition: color 0.3s ease;
+}
+
+.tb-user-details strong {
+    color: var(--tb-text);
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.tb-sep {
+    color: var(--tb-divider);
+    font-size: 0.55rem;
+}
+
+/* ---- Divisor vertical ---- */
+.tb-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--tb-divider);
+    flex-shrink: 0;
+    margin: 0 6px;
+    transition: background-color 0.3s ease;
+}
+
+/* ---- Sección central: botones de ventanas abiertas ---- */
+.tb-windows {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 4px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.3) transparent;
+}
+
+.tb-windows::-webkit-scrollbar { height: 6px; }
+.tb-windows::-webkit-scrollbar-track { background: transparent; }
+.tb-windows::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 3px; }
+.tb-windows::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
+
+/* Botón de ventana abierta en la taskbar */
+.taskbar-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--tb-item-bg);
+    border: 1px solid var(--tb-item-border);
+    color: var(--tb-item-text);
+    padding: 0 10px;
+    height: 30px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.70rem;
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: 136px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    letter-spacing: 0.15px;
+}
+
+.taskbar-item i { font-size: 0.72rem; flex-shrink: 0; }
+.taskbar-item span { overflow: hidden; text-overflow: ellipsis; }
+
+.taskbar-item:hover {
+    background: var(--tb-item-hover-bg);
+    color: var(--tb-item-hover-text);
+    border-color: var(--tb-item-border);
+}
+
+.taskbar-item.active {
+    background: var(--tb-item-active-bg);
+    color: var(--tb-item-hover-text);
+    border-color: var(--tb-item-active-border);
+}
+
+/* Indicador inferior de ventana activa */
+.taskbar-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 2px;
+    background: var(--tb-item-indicator);
+    border-radius: 2px 2px 0 0;
+}
+
+/* ---- Sección derecha: acciones + selector + reloj ---- */
+.tb-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 10px 0 6px;
+    flex-shrink: 0;
+}
+
+/* Botones de acción generales en la taskbar */
+.tb-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    height: 30px;
+    border-radius: 5px;
+    border: 1px solid var(--tb-btn-border);
+    background: var(--tb-btn-bg);
+    color: var(--tb-btn-text);
+    font-size: 0.70rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+    letter-spacing: 0.15px;
+}
+
+.tb-action-btn:hover {
+    background: var(--tb-btn-hover);
+    color: var(--tb-text);
+}
+
+/* Estado de caja */
+.tb-caja-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--caja-bg);
+    border: 1px solid var(--caja-border);
+    border-radius: 5px;
+    padding: 0 10px;
+    height: 30px;
+    transition: background-color 0.3s ease;
+}
+
+.tb-caja-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.tb-caja-text strong {
+    font-size: 0.66rem;
+    color: var(--caja-text);
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.tb-caja-text small {
+    font-size: 0.56rem;
+    color: var(--caja-text-muted);
+    transition: color 0.3s ease;
+}
+
+/* Botón de cierre de sesión */
+.tb-logout-btn {
+    background: var(--logout-bg);
+    border-color: var(--logout-border);
+}
+
+.tb-logout-btn:hover {
+    background: var(--logout-hover);
+    color: var(--tb-text);
+}
+
+
+/* ===================================================================
+   SELECTOR DE TEMA
+   =================================================================== */
+
+.tb-theme-selector {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--sel-bg);
+    border: 1px solid var(--sel-border);
+    border-radius: 5px;
+    padding: 0 9px;
+    height: 30px;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+}
+
+.tb-theme-selector:hover {
+    background: var(--tb-btn-hover);
+}
+
+.tb-theme-selector > i {
+    font-size: 0.70rem;
+    color: var(--sel-text);
+    flex-shrink: 0;
+    transition: color 0.3s ease;
+}
+
+.tb-theme-selector select {
+    background: transparent;
+    border: none;
+    color: var(--sel-text);
+    font-size: 0.68rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+    letter-spacing: 0.15px;
+    transition: color 0.3s ease;
+    /* El ancho se ajusta al texto más largo */
+    min-width: 78px;
+}
+
+/* Las opciones usan el color sólido guardado en la variable */
+.tb-theme-selector select option {
+    background: var(--sel-opt-bg);
+    color: var(--tb-text);
+    font-weight: 500;
+}
+
+
+/* ===================================================================
+   RELOJ DEL SISTEMA
+   =================================================================== */
+
+.tb-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    min-width: 58px;
+    line-height: 1.2;
+}
+
+.tb-clock-time {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--tb-text);
+    letter-spacing: 0.5px;
+    transition: color 0.3s ease;
+}
+
+.tb-clock-date {
+    display: block;
+    font-size: 0.57rem;
+    color: var(--tb-text-muted);
+    letter-spacing: 0.3px;
+    transition: color 0.3s ease;
+}
+
+
+/* ===================================================================
+   MENÚ CONTEXTUAL DEL ESCRITORIO (clic derecho)
+   =================================================================== */
+
+#context-menu {
+    position: fixed;
+    background: var(--ctx-bg);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--ctx-border);
+    border-radius: 9px;
+    padding: 5px;
+    min-width: 210px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.50);
+    z-index: 99998;
+    display: none;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+@keyframes ctxFadeIn {
+    from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+    to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+#context-menu.visible {
+    display: block;
+    animation: ctxFadeIn 0.12s ease forwards;
+}
+
+.ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    color: var(--ctx-text);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.76rem;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.ctx-item:hover {
+    background: var(--ctx-item-hover);
+    color: var(--tb-text);
+}
+
+.ctx-separator {
+    height: 1px;
+    background: var(--ctx-separator);
+    margin: 4px 6px;
+}

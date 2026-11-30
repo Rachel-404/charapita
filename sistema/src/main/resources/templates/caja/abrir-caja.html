@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abrir Caja</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .crud-container { padding: 20px; max-width: 1000px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+        
+        .action-bar { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        
+        .form-group { margin-bottom: 22px; }
+        .form-group label { display: block; margin-bottom: 7px; font-weight: 600; color: #4A3B32; font-size: 0.95rem; }
+        .form-group label .required { color: #c62828; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 14px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; box-sizing: border-box; transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #A63A2B; outline: none; }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+        .form-group .input-icon-wrap { position: relative; }
+        .form-group .input-icon-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #999; }
+        .form-group .input-icon-wrap input { padding-left: 40px; }
+
+        .user-info-bar { background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 15px 20px; display: flex; align-items: center; gap: 15px; margin-bottom: 25px; }
+        .user-info-bar .avatar { width: 45px; height: 45px; border-radius: 50%; background: #4A3B32; color: #FAF6EE; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; }
+        .user-info-bar .user-details { flex: 1; }
+        .user-info-bar .user-details .name { font-weight: 600; color: #333; font-size: 1.05rem; margin-bottom: 2px;}
+        .user-info-bar .user-details .role { color: #888; font-size: 0.85rem; }
+        .user-info-bar .status { color: #2e7d32; font-size: 0.9rem; font-weight: 600; }
+
+        .btn-abrir {
+            padding: 12px 24px; background-color: #2e7d32; color: white; border: none; border-radius: 6px; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+        }
+        .btn-abrir:hover { background-color: #1b5e20; }
+        .btn-abrir:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        #alertContainer { margin-bottom: 20px; }
+        .alert-success { padding: 15px; border-radius: 8px; background-color: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .alert-error { padding: 15px; border-radius: 8px; background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+
+        .divider { border: none; border-top: 1px solid #eee; margin: 30px 0; }
+        .section-title { font-size: 1.1rem; color: #4A3B32; margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .section-title i { color: #999; }
+        .grid-2-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) {
+            .grid-2-cols { grid-template-columns: 1fr; }
+            .crud-container { padding: 12px; }
+        }
+    </style>
+</head>
+<body class="iframe-body">
+
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-cash-register"></i> Apertura de Caja</h2>
+                <p>Ingresa los datos del turno para iniciar operaciones.</p>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="action-bar">
+            <!-- Info del usuario actual -->
+            <div class="user-info-bar">
+                <div class="avatar" id="userAvatar">--</div>
+                <div class="user-details">
+                    <div class="name" id="userName">Cargando...</div>
+                    <div class="role" id="userRole">-</div>
+                </div>
+                <div class="status"><i class="fa-solid fa-circle"></i> En línea</div>
+            </div>
+
+            <form id="abrirCajaForm" autocomplete="off">
+                <div class="section-title"><i class="fa-solid fa-file-invoice-dollar"></i> Datos de apertura</div>
+
+                <div class="grid-2-cols">
+                    <div class="form-group">
+                        <label for="idcaja">Caja <span class="required">*</span></label>
+                        <select id="idcaja" name="idcaja" required>
+                            <option value="">Cargando cajas...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="montoinicial">Monto Inicial (S/) <span class="required">*</span></label>
+                        <div class="input-icon-wrap">
+                            <i class="fa-solid fa-coins"></i>
+                            <input type="text" id="montoinicial" name="montoinicial" required placeholder="0.00" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="observacion">Observación</label>
+                    <textarea id="observacion" name="observacion" rows="2" placeholder="Ej. Turno mañana, se inicia con sencillo..."></textarea>
+                </div>
+
+                <hr class="divider">
+                <div class="section-title"><i class="fa-solid fa-shield-halved"></i> Verificación de identidad</div>
+
+                <div class="form-group" style="max-width: 400px;">
+                    <label for="contrasena">Contraseña del Usuario <span class="required">*</span></label>
+                    <div class="input-icon-wrap">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="contrasena" name="contrasena" placeholder="Ingrese su contraseña actual">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-abrir" id="btnAbrir">
+                    <i class="fa-solid fa-lock-open"></i> Abrir Caja
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/include.js"></script>
+    <script src="../js/abrir-caja.js"></script>
+</body>
+</html>

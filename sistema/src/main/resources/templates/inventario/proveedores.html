@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Proveedores</title>
+    <!-- Incluir CSS global -->
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .crud-container { padding: 20px; max-width: 1000px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+        
+        .action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .search-box { position: relative; flex: 1; max-width: 300px; }
+        .search-box input { width: 100%; padding: 10px 15px 10px 35px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; }
+        .search-box i { position: absolute; left: 12px; top: 12px; color: #999; }
+        
+        .btn-primary { background-color: #2e7d32; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 500; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary:hover { background-color: #1b5e20; }
+        
+        .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .data-table th { background-color: #4A3B32; color: #FAF6EE; padding: 12px 15px; text-align: left; font-weight: 600; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid #eee; color: #444; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background-color: #f9f9f9; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+        .badge-active { background-color: #e8f5e9; color: #2e7d32; }
+        .badge-inactive { background-color: #ffebee; color: #c62828; }
+        
+        .btn-icon { background: none; border: none; cursor: pointer; font-size: 1.1rem; color: #666; transition: 0.2s; padding: 5px; margin-right: 5px; }
+        .btn-edit:hover { color: #1565c0; }
+        .btn-delete:hover { color: #c62828; }
+        .btn-history:hover { color: #2e7d32; }
+        
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 90%; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); max-height: 90vh; display: flex; flex-direction: column; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .modal-header h3 { margin: 0; color: #4A3B32; }
+        .btn-close { background: none; border: none; font-size: 1.5rem; color: #999; cursor: pointer; }
+        
+        .modal-content form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+        .modal-body { overflow-y: auto; padding-right: 5px; flex: 1; min-height: 0; }
+        .modal-body-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group-full { grid-column: span 2; }
+        .modal-body .form-group { margin-bottom: 15px; }
+        .modal-body label { display: block; margin-bottom: 5px; font-weight: 500; color: #555; }
+        .modal-body input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.95rem; box-sizing: border-box; }
+        .modal-body input:focus { border-color: #A63A2B; outline: none; }
+        
+        .modal-footer { margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #eee; padding-top: 15px; }
+        .btn-cancel { background-color: #f5f5f5; color: #333; border: 1px solid #ddd; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+        .btn-cancel:hover { background-color: #e0e0e0; }
+        .btn-save { background-color: #A63A2B; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+        .btn-save:hover { background-color: #8A2D20; }
+        
+        #alertContainer { margin-bottom: 15px; }
+    </style>
+</head>
+<body class="iframe-body">
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-truck-field"></i> Gestión de Proveedores</h2>
+                <p>Administra la lista de proveedores para el módulo de inventario.</p>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="action-bar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Buscar por RUC o Razón Social...">
+            </div>
+            <button class="btn-primary" id="btnNuevoProveedor">
+                <i class="fa-solid fa-plus"></i> Nuevo Proveedor
+            </button>
+        </div>
+
+        <div class="table-responsive-wrap">
+        <table class="data-table" id="proveedoresTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Fecha Agregado</th>
+                    <th>Razón Social</th>
+                    <th>RUC</th>
+                    <th>Teléfono</th>
+                    <th>Correo</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Datos cargados dinámicamente -->
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 20px;">Cargando proveedores...</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <!-- Modal Formulario -->
+    <div class="modal-overlay" id="proveedorModal">
+        <form class="modal-content" id="proveedorForm">
+            <div class="modal-header">
+                <h3 id="modalTitle">Nuevo Proveedor</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button type="button" class="btn-cancel" id="btnCancelModal">Cancelar</button>
+                    <button type="submit" class="btn-save" id="btnSaveProveedor">Guardar</button>
+                    <button type="button" class="btn-close" id="btnCloseModal" style="margin-left: 10px;">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body">
+                    <input type="hidden" id="idproveedor">
+                    <div class="modal-body-grid">
+                        <div class="form-group form-group-full">
+                            <label for="razonsocial">Razón Social *</label>
+                            <input type="text" id="razonsocial" required placeholder="Ej. Distribuidora Carnes S.A.">
+                        </div>
+                        <div class="form-group">
+                            <label for="ruc">RUC *</label>
+                            <input type="text" id="ruc" required pattern="[0-9]{11}" maxlength="11" title="El RUC debe tener exactamente 11 dígitos" placeholder="Ej. 20123456789" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                        </div>
+                        <div class="form-group">
+                            <label for="telefono">Teléfono *</label>
+                            <input type="text" id="telefono" required pattern="[0-9]{9}" maxlength="9" title="El teléfono debe tener exactamente 9 dígitos" placeholder="Ej. 987654321" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label for="direccion">Dirección</label>
+                            <input type="text" id="direccion" placeholder="Ej. Av. Principal 123">
+                        </div>
+                        <div class="form-group form-group-full">
+                            <label for="correo">Correo Electrónico *</label>
+                            <input type="email" id="correo" required pattern=".*\.com.*" title="El correo debe contener un @ y un .com" placeholder="Ej. contacto@empresa.com">
+                        </div>
+                    </div>
+                </div>
+        </form>
+    </div>
+
+    <!-- Modal Historial -->
+    <div class="modal-overlay" id="historialProvModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Historial de Proveedor</h3>
+                <button type="button" class="btn-close" id="btnCloseHistorialModal">&times;</button>
+            </div>
+            
+            <div class="action-bar" style="margin-bottom:15px; padding:10px;">
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <input type="date" id="histFechaInicio" style="padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    <input type="date" id="histFechaFin" style="padding:8px; border:1px solid #ddd; border-radius:4px;">
+                    <button class="btn-primary" id="btnHistLimpiar" style="background-color:#f0f0f0; color:#333; padding:8px;"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+                <button class="btn-primary" id="btnHistExport" style="background-color: #2e7d32; display:none;"><i class="fa-solid fa-file-excel"></i> Exportar</button>
+            </div>
+
+            <div class="modal-body" style="overflow-y:auto; max-height:400px;">
+                <table class="data-table" id="historialProvTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha de Ingreso</th>
+                            <th>Responsable</th>
+                            <th>Estado</th>
+                            <th>Detalle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="4" style="text-align:center; padding:20px;">Cargando historial...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incluir JS de proveedores (Lógica en main.js) -->
+    <script src="../js/include.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>

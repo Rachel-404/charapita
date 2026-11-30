@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema — Carnes y Ahumados Charapita SAC</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"
+          crossorigin="anonymous" defer></script>
+  <link rel="stylesheet" href="css/webtop.css" />
+</head>
+
+<body data-theme="corporativo">
+
+  <div id="desktop">
+    <div id="desktop-icons"></div>
+  </div>
+
+  <div id="taskbar">
+    <div class="tb-left">
+      <a href="dashboard/estrategico.html" class="tb-logo-link" title="Ir a vista con Header y Sidebar">
+        <img src="img/logo.png" alt="Charapita SAC" class="tb-logo" />
+      </a>
+      <div class="tb-user-info">
+        <span class="tb-company-name">CARNES Y AHUMADOS CHARAPITA SAC</span>
+        <div class="tb-user-details">
+          <span>Bienvenido: <strong id="tb-user-name">Sesión activa</strong></span>
+          <span class="tb-sep">|</span>
+          <span>Rol: <strong id="tb-user-role">ADMINISTRADOR</strong></span>
+          <span class="tb-sep">|</span>
+          <span id="tb-datetime">...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tb-divider"></div>
+
+    <div id="taskbar-windows" class="tb-windows"></div>
+
+    <div class="tb-right">
+      <a href="dashboard/estrategico.html"
+         class="tb-action-btn"
+         title="Volver a vista con Header y Sidebar">
+        <i class="fa-solid fa-table-columns"></i>
+        <span>Vista Clásica</span>
+      </a>
+
+      <div class="tb-caja-status" id="tb-caja-container" style="display:none; cursor:pointer;" title="Estado actual de caja">
+        <i class="fa-solid fa-lock-open" id="tb-caja-icon" style="color:#4CAF50;"></i>
+        <div class="tb-caja-text">
+          <strong id="tb-caja-title">Caja Abierta</strong>
+          <small id="tb-caja-msg">Caja en uso</small>
+        </div>
+      </div>
+
+      <a href="caja/abrir-caja.html"
+         class="tb-action-btn"
+         id="tb-gestion-caja"
+         style="display:none;"
+         title="Gestión de Caja"
+         onclick="abrirVentanaCaja(event); return false;">
+        <i class="fa-solid fa-cash-register"></i>
+        <span>Gestión de Caja</span>
+      </a>
+
+      <button class="tb-action-btn tb-logout-btn" id="tb-logout" title="Cerrar Sesión">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Salir</span>
+      </button>
+
+      <div class="tb-divider"></div>
+
+      <div class="tb-theme-selector" title="Cambiar tema del escritorio">
+        <i class="fa-solid fa-palette"></i>
+        <select id="theme-select" aria-label="Tema del escritorio">
+          <option value="corporativo">Corporativo</option>
+          <option value="dark">Oscuro</option>
+          <option value="light">Claro</option>
+        </select>
+      </div>
+
+      <div class="tb-divider"></div>
+
+      <div class="tb-clock" id="tb-clock">
+        <span class="tb-clock-time" id="tb-clock-time">00:00</span>
+        <span class="tb-clock-date" id="tb-clock-date">--/--/----</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="context-menu">
+    <div class="ctx-item" onclick="minimizarTodas()">
+      <i class="fa-solid fa-window-minimize"></i>
+      Minimizar todas las ventanas
+    </div>
+    <div class="ctx-separator"></div>
+    <div class="ctx-item" onclick="cerrarTodas()">
+      <i class="fa-solid fa-xmark"></i>
+      Cerrar todas las ventanas
+    </div>
+  </div>
+
+  <script src="js/webtop.js"></script>
+
+</body>
+</html>

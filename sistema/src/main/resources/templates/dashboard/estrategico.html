@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Estratégico</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- Chart.js (from cdnjs to comply with CSP) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #A63A2B;
+            --primary-hover: #8e2b1f;
+            --secondary: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --bg-dark: #1F1511;
+            --surface: #2E221E;
+            --surface-glass: rgba(46, 34, 30, 0.7);
+            --text-main: #FAF6EE;
+            --text-muted: #D7CCC8;
+        }
+
+        body.iframe-body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at top right, rgba(166, 58, 43, 0.15) 0%, transparent 40%),
+                              radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.1) 0%, transparent 40%);
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dashboard-header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin: 0;
+            background: linear-gradient(135deg, #fff 0%, #E57373 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .dashboard-header p {
+            color: var(--text-muted);
+            margin: 5px 0 0 0;
+            font-size: 1rem;
+        }
+
+        .refresh-btn {
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* KPIs Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: var(--surface-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+        }
+
+        .kpi-sales::before { background: linear-gradient(90deg, #A63A2B, #E57373); }
+        .kpi-cash::before { background: linear-gradient(90deg, #10B981, #34D399); }
+        .kpi-alerts::before { background: linear-gradient(90deg, #EF4444, #F87171); }
+
+        .kpi-title {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .kpi-title i {
+            font-size: 1.2rem;
+        }
+
+        .kpi-sales .kpi-title i { color: #E57373; }
+        .kpi-cash .kpi-title i { color: #34D399; }
+        .kpi-alerts .kpi-title i { color: #F87171; }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+
+        .kpi-trend {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            width: fit-content;
+        }
+
+        .trend-up { background: rgba(16, 185, 129, 0.1); color: #34D399; }
+        .trend-down { background: rgba(239, 68, 68, 0.1); color: #F87171; }
+        .trend-neutral { background: rgba(148, 163, 184, 0.1); color: #94A3B8; }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: var(--surface-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .chart-header {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="iframe-body">
+
+    <div class="dashboard-container">
+        
+        <div class="dashboard-header">
+            <div>
+                <h1>Dashboard Estratégico</h1>
+                <p>Resumen de ventas, caja y estado del inventario</p>
+            </div>
+            <button class="refresh-btn" onclick="initDashboard()">
+                <i class="fa-solid fa-arrows-rotate"></i> Actualizar
+            </button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card kpi-sales" style="cursor: pointer;" title="Ir al Historial de Ventas" onclick="window.irA('ventas/ventas-historial.html')">
+                <div class="kpi-title"><i class="fa-solid fa-chart-line"></i> Ventas del Día</div>
+                <div class="kpi-value" id="kpi-ventas">S/ 0.00</div>
+                <div class="kpi-trend trend-neutral" id="kpi-variacion">
+                    <i class="fa-solid fa-minus"></i> 0.0% vs Ayer
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-cash" style="cursor: pointer;" title="Ir al Historial de Caja" onclick="window.irA('caja/caja-historial.html')">
+                <div class="kpi-title"><i class="fa-solid fa-vault"></i> Saldo Actual en Caja</div>
+                <div class="kpi-value" id="kpi-caja">S/ 0.00</div>
+                <div class="kpi-trend trend-neutral" style="background: rgba(255,255,255,0.05); color: #cbd5e1;">
+                    <i class="fa-solid fa-clock"></i> Cierre en progreso
+                </div>
+            </div>
+
+            <div class="kpi-card kpi-alerts" style="cursor: pointer;" title="Ir al Catálogo e Inventario" onclick="window.irA('inventario/productos.html')">
+                <div class="kpi-title"><i class="fa-solid fa-triangle-exclamation"></i> Alertas de Stock</div>
+                <div class="kpi-value" id="kpi-alertas">0</div>
+                <div class="kpi-trend trend-down" style="background: rgba(239, 68, 68, 0.1); color: #F87171;">
+                    Productos críticos
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fa-solid fa-calendar-day" style="color: #60A5FA;"></i> Ventas de los Últimos 7 Días</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartSemana"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title"><i class="fa-solid fa-chart-pie" style="color: #A78BFA;"></i> Distribución por Categoría</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartCategoria"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="../js/include.js"></script>
+    <script src="../js/dashboard.js"></script>
+</body>
+</html>
