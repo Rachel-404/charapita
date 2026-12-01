@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogos Auxiliares</title>
+    <link rel="stylesheet" href="../css/include.css" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        .crud-container { padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .crud-header h2 { font-size: 1.8rem; color: #4A3B32; margin: 0; }
+        .crud-header p { color: #666; font-size: 0.95rem; margin: 5px 0 0 0; }
+
+        .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .tab-btn {
+            padding: 9px 14px; border: 1px solid #d7ccc8; background: #fff; color: #4A3B32;
+            border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+        }
+        .tab-btn:hover { background: #f5ebe0; }
+        .tab-btn.active { background: #A63A2B; border-color: #A63A2B; color: #fff; }
+
+        .action-bar {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;
+            background: white; padding: 14px 16px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .search-box { position: relative; flex: 1; max-width: 340px; min-width: 220px; }
+        .search-box input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; box-sizing: border-box; }
+        .search-box i { position: absolute; left: 12px; top: 12px; color: #999; }
+
+        .btn-primary { background-color: #A63A2B; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary:hover { background-color: #8A2D20; }
+
+        .data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .data-table th { background-color: #4A3B32; color: #FAF6EE; padding: 12px 15px; text-align: left; font-weight: 600; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid #eee; color: #444; vertical-align: middle; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover { background-color: #f9f9f9; }
+
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; display: inline-block; }
+        .badge-active { background: #e8f5e9; color: #2e7d32; }
+        .badge-inactive { background: #ffebee; color: #c62828; }
+
+        .btn-icon { background: none; border: none; cursor: pointer; font-size: 1.05rem; margin: 0 4px; color: #555; }
+        .btn-icon:hover { opacity: 0.75; }
+
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: #fff; padding: 24px; border-radius: 10px; width: 440px; max-width: 94%; box-shadow: 0 6px 24px rgba(0,0,0,0.2); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 16px; }
+        .modal-header h3 { margin: 0; color: #4A3B32; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: #4A3B32; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 0.95rem; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+        .btn-cancel { background: #eee; color: #333; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+
+        #alertContainer { margin-bottom: 14px; }
+
+        @media (max-width: 900px) {
+            .crud-container { padding: 12px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .search-box { max-width: none; width: 100%; }
+            .btn-primary { justify-content: center; width: 100%; }
+            .tab-btn { flex: 1 1 calc(50% - 8px); text-align: center; }
+        }
+    </style>
+</head>
+<body class="iframe-body">
+    <div class="crud-container">
+        <header class="crud-header">
+            <div>
+                <h2><i class="fa-solid fa-sliders"></i> Catálogos Auxiliares</h2>
+                <p>Administra categorías, presentaciones, motivos de merma, tipos de cliente, métodos de pago, comprobantes y cajas físicas.</p>
+            </div>
+        </header>
+
+        <div id="alertContainer"></div>
+
+        <div class="tabs-bar" id="catalogosTabs">
+            <button type="button" class="tab-btn active" data-cat="categorias">Categorías</button>
+            <button type="button" class="tab-btn" data-cat="presentaciones">Presentaciones</button>
+            <button type="button" class="tab-btn" data-cat="motivos">Motivos de Merma</button>
+            <button type="button" class="tab-btn" data-cat="tiposCliente">Tipos de Cliente</button>
+            <button type="button" class="tab-btn" data-cat="metodosPago">Métodos de Pago</button>
+            <button type="button" class="tab-btn" data-cat="tiposComprobante">Tipos de Comprobante</button>
+            <button type="button" class="tab-btn" data-cat="cajas">Cajas Físicas</button>
+        </div>
+
+        <div class="action-bar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchCatalogo" placeholder="Buscar registro...">
+            </div>
+            <button type="button" class="btn-primary" id="btnNuevoCatalogo">
+                <i class="fa-solid fa-plus"></i> Nuevo Registro
+            </button>
+        </div>
+
+        <div class="table-responsive-wrap">
+            <table class="data-table" id="tablaCatalogo">
+                <thead>
+                    <tr>
+                        <th style="width:80px;">ID</th>
+                        <th>Nombre / Descripción</th>
+                        <th id="thExtra" style="display:none;">Detalle</th>
+                        <th style="width:120px;">Estado</th>
+                        <th style="width:120px; text-align:center;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="5" style="text-align:center; padding:20px;">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="catalogosPagination" class="pagination-bar"></div>
+    </div>
+
+    <!-- Modal Crear / Editar -->
+    <div id="catalogoModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalCatalogoTitulo">Nuevo Registro</h3>
+                <button type="button" id="btnCerrarCatModal" style="background:none; border:none; font-size:1.3rem; cursor:pointer; color:#777;">&times;</button>
+            </div>
+            <form id="catalogoForm" autocomplete="off">
+                <input type="hidden" id="catItemId">
+                <div class="form-group">
+                    <label for="catCampoPrincipal" id="lblCampoPrincipal">Nombre <span style="color:#c62828;">*</span></label>
+                    <input type="text" id="catCampoPrincipal" class="form-control" required maxlength="120">
+                </div>
+                <div class="form-group" id="grupoCampoExtra" style="display:none;">
+                    <label for="catCampoExtra">Descripción</label>
+                    <textarea id="catCampoExtra" rows="2" class="form-control" maxlength="255"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelarCatModal">Cancelar</button>
+                    <button type="submit" class="btn-primary" id="btnGuardarCatModal">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/include.js"></script>
+    <script src="../js/catalogos.js"></script>
+</body>
+</html>

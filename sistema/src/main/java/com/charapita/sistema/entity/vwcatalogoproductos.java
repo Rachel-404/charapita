@@ -16,6 +16,8 @@ public class vwcatalogoproductos {
     @Id
     @Column(name = "idproducto")
     private Integer idproducto;
+    @Column(name = "sku")
+    private String sku;
     @Column(name = "producto")
     private String producto;
     @Column(name = "precio")
@@ -38,6 +40,10 @@ public class vwcatalogoproductos {
 
     public Integer getIdproducto() {
         return idproducto;
+    }
+
+    public String getSku() {
+        return sku;
     }
 
     public String getProducto() {

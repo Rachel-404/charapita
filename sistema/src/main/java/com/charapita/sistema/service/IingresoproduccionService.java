@@ -10,7 +10,6 @@ public interface IingresoproduccionService {
     
     // Guarda el responsable del ingreso y toda la lista de lotes/productos
     void registrarIngreso(ingresoproduccion ingreso, List<detalleingreso> lotes);
-    void desactivar(Integer idIngreso);
     ingresoproduccion guardar(ingresoproduccion ingreso);
     
     // Consultas históricas

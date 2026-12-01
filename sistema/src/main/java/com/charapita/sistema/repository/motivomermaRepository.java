@@ -8,5 +8,7 @@ import com.charapita.sistema.entity.motivomerma;
 @Repository
 public interface motivomermaRepository extends JpaRepository<motivomerma, Integer> {
 
-}
+    boolean existsByDescripcionIgnoreCase(String descripcion);
 
+    boolean existsByDescripcionIgnoreCaseAndIdmotivoNot(String descripcion, int idmotivo);
+}

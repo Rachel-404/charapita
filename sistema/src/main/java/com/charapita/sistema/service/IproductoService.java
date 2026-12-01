@@ -15,4 +15,5 @@ public interface IproductoService {
     void desactivar(Integer idproducto);
     List<vwcatalogoproductos> listarCatalogoParaVenta();
     List<Map<String, Object>> obtenerHistorialProducto(Integer idproducto);
+    List<Map<String, Object>> listarAlertasStock();
 }

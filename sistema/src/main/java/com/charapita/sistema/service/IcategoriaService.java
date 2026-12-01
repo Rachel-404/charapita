@@ -9,5 +9,6 @@ public interface IcategoriaService {
     List<categoria> listarTodas();
     Optional<categoria> buscarPorId(Integer id);
     categoria guardar(categoria categoria);
-    void desactivar(Integer id);
+    categoria actualizar(Integer id, categoria datos);
+    categoria cambiarEstado(Integer id, boolean activo);
 }

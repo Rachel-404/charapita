@@ -8,5 +8,6 @@ public interface IpresentacionService {
     List<presentacion> listarTodas();
     presentacion buscarPorId(Integer id);
     presentacion guardar(presentacion presentacion);
-    void desactivar(Integer id);
+    presentacion actualizar(Integer id, presentacion datos);
+    presentacion cambiarEstado(Integer id, boolean activo);
 }

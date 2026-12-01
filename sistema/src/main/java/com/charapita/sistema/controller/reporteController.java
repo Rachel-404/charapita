@@ -1,35 +1,36 @@
 package com.charapita.sistema.controller;
 
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAdjusters;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.charapita.sistema.entity.Descuento;
-import com.charapita.sistema.entity.DetallePedido;
-import com.charapita.sistema.entity.EstadoPedido;
-import com.charapita.sistema.entity.EstadoVenta;
+import com.charapita.sistema.config.EmpresaProperties;
 import com.charapita.sistema.entity.Pedido;
 import com.charapita.sistema.entity.detalleventa;
 import com.charapita.sistema.entity.historial_acceso;
-import com.charapita.sistema.entity.inventario;
 import com.charapita.sistema.entity.merma;
-import com.charapita.sistema.entity.movimientocaja;
 import com.charapita.sistema.entity.venta;
-import com.charapita.sistema.repository.DescuentoRepository;
 import com.charapita.sistema.repository.PedidoRepository;
 import com.charapita.sistema.repository.detalleventaRepository;
 import com.charapita.sistema.repository.inventarioRepository;
@@ -37,420 +38,539 @@ import com.charapita.sistema.repository.mermaRepository;
 import com.charapita.sistema.repository.movimientocajaRepository;
 import com.charapita.sistema.repository.ventaRepository;
 import com.charapita.sistema.service.IhistorialService;
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/reportes")
 public class reporteController {
 
-        private final IhistorialService historialService;
-        private final ventaRepository ventaRepository;
-        private final detalleventaRepository detalleventaRepository;
-        private final PedidoRepository pedidoRepository;
-        private final inventarioRepository inventarioRepository;
-        private final mermaRepository mermaRepository;
-        private final movimientocajaRepository movimientocajaRepository;
-        private final DescuentoRepository descuentoRepository;
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
+    private static final DateTimeFormatter DM_FMT = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter DMY_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter YM_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
 
-        public reporteController(
-                        IhistorialService historialService,
-                        ventaRepository ventaRepository,
-                        detalleventaRepository detalleventaRepository,
-                        PedidoRepository pedidoRepository,
-                        inventarioRepository inventarioRepository,
-                        mermaRepository mermaRepository,
-                        movimientocajaRepository movimientocajaRepository,
-                        DescuentoRepository descuentoRepository) {
-                this.historialService = historialService;
-                this.ventaRepository = ventaRepository;
-                this.detalleventaRepository = detalleventaRepository;
-                this.pedidoRepository = pedidoRepository;
-                this.inventarioRepository = inventarioRepository;
-                this.mermaRepository = mermaRepository;
-                this.movimientocajaRepository = movimientocajaRepository;
-                this.descuentoRepository = descuentoRepository;
+    private final IhistorialService historialService;
+    private final ventaRepository ventaRepository;
+    private final detalleventaRepository detalleventaRepository;
+    private final PedidoRepository pedidoRepository;
+    private final inventarioRepository inventarioRepository;
+    private final mermaRepository mermaRepository;
+    private final movimientocajaRepository movimientocajaRepository;
+    private final EmpresaProperties empresaProperties;
+
+    public reporteController(
+            IhistorialService historialService,
+            ventaRepository ventaRepository,
+            detalleventaRepository detalleventaRepository,
+            PedidoRepository pedidoRepository,
+            inventarioRepository inventarioRepository,
+            mermaRepository mermaRepository,
+            movimientocajaRepository movimientocajaRepository,
+            EmpresaProperties empresaProperties) {
+        this.historialService = historialService;
+        this.ventaRepository = ventaRepository;
+        this.detalleventaRepository = detalleventaRepository;
+        this.pedidoRepository = pedidoRepository;
+        this.inventarioRepository = inventarioRepository;
+        this.mermaRepository = mermaRepository;
+        this.movimientocajaRepository = movimientocajaRepository;
+        this.empresaProperties = empresaProperties;
+    }
+
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @GetMapping("/accesos")
+    public ResponseEntity<List<historial_acceso>> obtenerHistorial() {
+        return ResponseEntity.ok(historialService.listarTodoOrdenadoPorFecha());
+    }
+
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR', 'ALMACENERO')")
+    @GetMapping("/dashboard")
+    public ResponseEntity<Map<String, Object>> obtenerDashboard() {
+        LocalDate hoy = LocalDate.now(ZONA_LIMA);
+        LocalDate ayer = hoy.minusDays(1);
+        String desdeStr = hoy.minusDays(6).toString() + " 00:00:00";
+
+        List<venta> ventasRecientes = ventaRepository.buscarVentasActivasDesde(desdeStr);
+        Map<Integer, BigDecimal> brutoLegacy = cargarMontosLegacyEnLote(ventasRecientes);
+
+        BigDecimal ventasHoy = BigDecimal.ZERO;
+        BigDecimal ventasAyer = BigDecimal.ZERO;
+        Map<LocalDate, BigDecimal> porDia = new LinkedHashMap<>();
+        for (int i = 6; i >= 0; i--) {
+            porDia.put(hoy.minusDays(i), BigDecimal.ZERO);
         }
 
-        @PreAuthorize("hasRole('ADMINISTRADOR')")
-        @GetMapping("/accesos")
-        public ResponseEntity<List<historial_acceso>> obtenerHistorial() {
-                return ResponseEntity.ok(historialService.listarTodoOrdenadoPorFecha());
+        for (venta v : ventasRecientes) {
+            LocalDate fechaV = parseFecha(v.getFecha());
+            if (fechaV == null) {
+                continue;
+            }
+            BigDecimal monto = resolverMontoNeto(v, brutoLegacy);
+            if (fechaV.equals(hoy)) {
+                ventasHoy = ventasHoy.add(monto);
+            }
+            if (fechaV.equals(ayer)) {
+                ventasAyer = ventasAyer.add(monto);
+            }
+            if (porDia.containsKey(fechaV)) {
+                porDia.put(fechaV, porDia.get(fechaV).add(monto));
+            }
         }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/dashboard")
-        public ResponseEntity<Map<String, Object>> obtenerDashboard() {
-                LocalDate hoy = LocalDate.now();
-                LocalDate ayer = hoy.minusDays(1);
+        double variacion = 0.0;
+        if (ventasAyer.compareTo(BigDecimal.ZERO) > 0) {
+            variacion = ventasHoy.subtract(ventasAyer)
+                    .divide(ventasAyer, 4, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(100))
+                    .doubleValue();
+        } else if (ventasHoy.compareTo(BigDecimal.ZERO) > 0) {
+            variacion = 100.0;
+        }
 
-                List<venta> ventasCompletadas = ventaRepository.findAll().stream()
-                                .filter(v -> v.getEstadoVenta() != EstadoVenta.ANULADA && v.isEstado())
-                                .toList();
+        BigDecimal saldoCaja = movimientocajaRepository.sumarSaldoCajasActivas();
+        if (saldoCaja == null) {
+            saldoCaja = BigDecimal.ZERO;
+        }
 
-                Map<Integer, BigDecimal> totalPorVenta = detalleventaRepository.findAll().stream()
-                                .filter(d -> d.getVenta() != null && d.getImporte() != null)
-                                .collect(Collectors.groupingBy(
-                                                d -> d.getVenta().getIdventa(),
-                                                Collectors.reducing(BigDecimal.ZERO, detalleventa::getImporte,
-                                                                BigDecimal::add)));
+        long alertasStock = inventarioRepository.contarAlertasStock();
 
-                BigDecimal ventasHoy = BigDecimal.ZERO;
-                BigDecimal ventasAyer = BigDecimal.ZERO;
-                Map<LocalDate, BigDecimal> porDia = new LinkedHashMap<>();
-                for (int i = 6; i >= 0; i--) {
-                        porDia.put(hoy.minusDays(i), BigDecimal.ZERO);
+        Map<String, BigDecimal> ventasPorCategoria = new LinkedHashMap<>();
+        for (Object[] row : detalleventaRepository.sumarVentasPorCategoria()) {
+            String cat = row[0] != null ? String.valueOf(row[0]) : "General";
+            BigDecimal sum = row[1] instanceof BigDecimal bd ? bd : BigDecimal.ZERO;
+            ventasPorCategoria.merge(cat, sum, BigDecimal::add);
+        }
+
+        List<Map<String, Object>> semanaList = porDia.entrySet().stream()
+                .map(e -> Map.<String, Object>of("fecha", e.getKey().toString(), "total", e.getValue()))
+                .toList();
+
+        List<Map<String, Object>> categoriaList = ventasPorCategoria.entrySet().stream()
+                .map(e -> Map.<String, Object>of("categoria", e.getKey(), "total", e.getValue()))
+                .toList();
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("ventasDia", ventasHoy);
+        resp.put("variacionVentas", Math.round(variacion * 10.0) / 10.0);
+        resp.put("saldoCaja", saldoCaja);
+        resp.put("alertasStock", alertasStock);
+        resp.put("ventasSemana", semanaList);
+        resp.put("ventasCategoria", categoriaList);
+        return ResponseEntity.ok(resp);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'ALMACENERO')")
+    @GetMapping("/mermas-recientes")
+    public ResponseEntity<List<Map<String, Object>>> obtenerMermasRecientes() {
+        List<Map<String, Object>> out = mermaRepository.findTop10ByOrderByFechahoraDesc().stream().map(m -> {
+            int cant = m.getCantidad() != null ? m.getCantidad() : 0;
+            BigDecimal precio = (m.getProducto() != null && m.getProducto().getPrecio() != null)
+                    ? m.getProducto().getPrecio()
+                    : BigDecimal.ZERO;
+            BigDecimal perdida = precio.multiply(BigDecimal.valueOf(cant)).setScale(2, RoundingMode.HALF_UP);
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("idmerma", m.getIdmerma());
+            item.put("fecha", m.getFechahora());
+            item.put("producto", m.getProducto() != null ? m.getProducto().getNombre() : "Producto");
+            item.put("sku", m.getProducto() != null ? m.getProducto().getSku() : null);
+            item.put("cantidad", cant);
+            item.put("motivo", m.getMotivomerma() != null ? m.getMotivomerma().getDescripcion() : "-");
+            item.put("perdidaEstimada", perdida);
+            return item;
+        }).toList();
+        return ResponseEntity.ok(out);
+    }
+
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @GetMapping("/productos")
+    public ResponseEntity<Map<String, Object>> reporteProductos(
+            @RequestParam(required = false) String inicio,
+            @RequestParam(required = false) String fin,
+            @RequestParam(required = false, defaultValue = "DIA") String agrupacion) {
+        return ResponseEntity.ok(construirReporteIngresos(inicio, fin, agrupacion));
+    }
+
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
+    @GetMapping("/ingresos/pdf")
+    public ResponseEntity<byte[]> exportarReporteIngresosPdf(
+            @RequestParam(required = false) String inicio,
+            @RequestParam(required = false) String fin,
+            @RequestParam(required = false, defaultValue = "DIA") String agrupacion) {
+        Map<String, Object> data = construirReporteIngresos(inicio, fin, agrupacion);
+        String normAgrup = normalizarAgrupacion(agrupacion);
+        byte[] pdfBytes = generarPdfIngresos(data, inicio, fin, normAgrup);
+
+        String filename = "Reporte_Ingresos_" + normAgrup + ".pdf";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
+    }
+
+    @SuppressWarnings("unchecked")
+    private byte[] generarPdfIngresos(Map<String, Object> data, String inicio, String fin, String agrupacion) {
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            Document doc = new Document(PageSize.A4, 36, 36, 36, 36);
+            PdfWriter.getInstance(doc, baos);
+            doc.open();
+
+            Color cafe = new Color(74, 59, 50);
+            Color rojo = new Color(166, 58, 43);
+            Color gris = new Color(245, 245, 245);
+            Color borde = new Color(210, 210, 210);
+
+            Font fEmpresa = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 13, cafe);
+            Font fSub = FontFactory.getFont(FontFactory.HELVETICA, 9, Color.DARK_GRAY);
+            Font fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, rojo);
+            Font fSec = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, cafe);
+            Font fTh = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.WHITE);
+            Font fTd = FontFactory.getFont(FontFactory.HELVETICA, 9, Color.BLACK);
+            Font fTdBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, Color.BLACK);
+
+            Paragraph pEmp = new Paragraph(empresaProperties.getRazonSocial() + " (RUC: " + empresaProperties.getRuc() + ")", fEmpresa);
+            Paragraph pDir = new Paragraph(empresaProperties.getDireccion() + " | Generado: "
+                    + LocalDateTime.now(ZONA_LIMA).format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")), fSub);
+            Paragraph pTit = new Paragraph("REPORTE ANALÍTICO DE INGRESOS (" + agrupacion + ")", fTitulo);
+            pTit.setSpacingBefore(8f);
+            String rango = "Rango: " + (inicio != null && !inicio.isBlank() ? inicio : "Inicio")
+                    + " al " + (fin != null && !fin.isBlank() ? fin : LocalDate.now(ZONA_LIMA).toString());
+            Paragraph pRango = new Paragraph(rango, fSub);
+            pRango.setSpacingAfter(12f);
+
+            doc.add(pEmp);
+            doc.add(pDir);
+            doc.add(pTit);
+            doc.add(pRango);
+
+            PdfPTable kpiTbl = new PdfPTable(3);
+            kpiTbl.setWidthPercentage(100);
+            kpiTbl.setSpacingAfter(14f);
+            addKpiBox(kpiTbl, "TOTAL CONSOLIDADO", "S/ " + fmtBd((BigDecimal) data.get("totalIngresos")), gris, borde, fSub, fTitulo);
+            addKpiBox(kpiTbl, "VENTAS POS (" + data.get("totalVentasCount") + " tx)", "S/ " + fmtBd((BigDecimal) data.get("totalVentasSuma")), gris, borde, fSub, fSec);
+            addKpiBox(kpiTbl, "PEDIDOS (" + data.get("totalPedidosCount") + " tx)", "S/ " + fmtBd((BigDecimal) data.get("totalPedidosSuma")), gris, borde, fSub, fSec);
+            doc.add(kpiTbl);
+
+            Paragraph pDet = new Paragraph("Detalle de Ingresos Agrupado por " + agrupacion, fSec);
+            pDet.setSpacingAfter(6f);
+            doc.add(pDet);
+
+            PdfPTable tablaIng = new PdfPTable(new float[] {28f, 16f, 18f, 18f, 20f});
+            tablaIng.setWidthPercentage(100);
+            tablaIng.setSpacingAfter(14f);
+            String[] colsIng = {"Período", "Transacciones", "Ventas POS (S/)", "Pedidos (S/)", "Total (S/)"};
+            int[] algIng = {Element.ALIGN_LEFT, Element.ALIGN_CENTER, Element.ALIGN_RIGHT, Element.ALIGN_RIGHT, Element.ALIGN_RIGHT};
+            for (int i = 0; i < colsIng.length; i++) {
+                PdfPCell c = new PdfPCell(new Phrase(colsIng[i], fTh));
+                c.setBackgroundColor(cafe);
+                c.setBorderColor(cafe);
+                c.setHorizontalAlignment(algIng[i]);
+                c.setPadding(6f);
+                tablaIng.addCell(c);
+            }
+
+            List<Map<String, Object>> detalle = (List<Map<String, Object>>) data.get("ingresosDetalle");
+            if (detalle == null || detalle.isEmpty()) {
+                PdfPCell empty = new PdfPCell(new Phrase("No hay ingresos registrados en el período.", fTd));
+                empty.setColspan(5);
+                empty.setHorizontalAlignment(Element.ALIGN_CENTER);
+                empty.setPadding(8f);
+                empty.setBorderColor(borde);
+                tablaIng.addCell(empty);
+            } else {
+                for (Map<String, Object> row : detalle) {
+                    addCell(tablaIng, String.valueOf(row.getOrDefault("periodo", row.get("fecha"))), fTd, Element.ALIGN_LEFT, borde);
+                    addCell(tablaIng, String.valueOf(row.getOrDefault("transacciones", 0)), fTd, Element.ALIGN_CENTER, borde);
+                    addCell(tablaIng, "S/ " + fmtBd((BigDecimal) row.get("ventasTotal")), fTd, Element.ALIGN_RIGHT, borde);
+                    addCell(tablaIng, "S/ " + fmtBd((BigDecimal) row.get("pedidosTotal")), fTd, Element.ALIGN_RIGHT, borde);
+                    addCell(tablaIng, "S/ " + fmtBd((BigDecimal) row.get("total")), fTdBold, Element.ALIGN_RIGHT, borde);
                 }
+            }
+            doc.add(tablaIng);
 
-                for (venta v : ventasCompletadas) {
-                        LocalDate fechaV = parseFecha(v.getFecha());
-                        if (fechaV == null)
-                                continue;
-                        BigDecimal monto = totalPorVenta.getOrDefault(v.getIdventa(), BigDecimal.ZERO);
-                        if (fechaV.equals(hoy))
-                                ventasHoy = ventasHoy.add(monto);
-                        if (fechaV.equals(ayer))
-                                ventasAyer = ventasAyer.add(monto);
-                        if (porDia.containsKey(fechaV)) {
-                                porDia.put(fechaV, porDia.get(fechaV).add(monto));
-                        }
+            List<Map<String, Object>> topVendidos = (List<Map<String, Object>>) data.get("topVendidos");
+            if (topVendidos != null && !topVendidos.isEmpty()) {
+                Paragraph pt = new Paragraph("Top 10 Productos Más Vendidos", fSec);
+                pt.setSpacingAfter(6f);
+                doc.add(pt);
+                PdfPTable tTop = new PdfPTable(new float[] {75f, 25f});
+                tTop.setWidthPercentage(100);
+                tTop.setSpacingAfter(14f);
+                addHeaderPair(tTop, "Producto", "Cantidad Vendida", cafe, fTh);
+                for (Map<String, Object> row : topVendidos) {
+                    addCell(tTop, String.valueOf(row.get("nombre")), fTd, Element.ALIGN_LEFT, borde);
+                    addCell(tTop, String.valueOf(row.get("cantidad")), fTdBold, Element.ALIGN_RIGHT, borde);
                 }
+                doc.add(tTop);
+            }
 
-                double variacion = 0.0;
-                if (ventasAyer.compareTo(BigDecimal.ZERO) > 0) {
-                        variacion = ventasHoy.subtract(ventasAyer)
-                                        .divide(ventasAyer, 4, RoundingMode.HALF_UP)
-                                        .multiply(BigDecimal.valueOf(100))
-                                        .doubleValue();
-                } else if (ventasHoy.compareTo(BigDecimal.ZERO) > 0) {
-                        variacion = 100.0;
+            List<Map<String, Object>> topMermas = (List<Map<String, Object>>) data.get("topMermas");
+            if (topMermas != null && !topMermas.isEmpty()) {
+                Paragraph pm = new Paragraph("Top Productos con Mermas", fSec);
+                pm.setSpacingAfter(6f);
+                doc.add(pm);
+                PdfPTable tM = new PdfPTable(new float[] {75f, 25f});
+                tM.setWidthPercentage(100);
+                addHeaderPair(tM, "Producto", "Cantidad Mermada", cafe, fTh);
+                for (Map<String, Object> row : topMermas) {
+                    addCell(tM, String.valueOf(row.get("nombre")), fTd, Element.ALIGN_LEFT, borde);
+                    addCell(tM, String.valueOf(row.get("cantidad")), fTdBold, Element.ALIGN_RIGHT, borde);
                 }
+                doc.add(tM);
+            }
 
-                BigDecimal saldoCaja = movimientocajaRepository.findAll().stream()
-                                .filter(m -> m.getFh_cierre() == null)
-                                .map(m -> m.getMontoTeorico() != null ? m.getMontoTeorico()
-                                                : (m.getMontoinicial() != null ? m.getMontoinicial() : BigDecimal.ZERO))
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+            doc.close();
+            return baos.toByteArray();
+        } catch (DocumentException | java.io.IOException e) {
+            throw new IllegalStateException("No se pudo generar el PDF del reporte: " + e.getMessage(), e);
+        }
+    }
 
-                long alertasStock = inventarioRepository.findAll().stream()
-                                .filter(i -> i.getStockactual() != null && i.getStockminimo() != null
-                                                && i.getStockactual() <= i.getStockminimo())
-                                .count();
+    private void addKpiBox(PdfPTable t, String titulo, String valor, Color bg, Color borde, Font ft, Font fv) {
+        PdfPCell c = new PdfPCell();
+        c.setBackgroundColor(bg);
+        c.setBorderColor(borde);
+        c.setPadding(8f);
+        Paragraph p1 = new Paragraph(titulo, ft);
+        Paragraph p2 = new Paragraph(valor, fv);
+        c.addElement(p1);
+        c.addElement(p2);
+        t.addCell(c);
+    }
 
-                Map<String, BigDecimal> ventasPorCategoria = new LinkedHashMap<>();
-                for (detalleventa d : detalleventaRepository.findAll()) {
-                        if (d.getVenta() == null || d.getVenta().getEstadoVenta() == EstadoVenta.ANULADA)
-                                continue;
-                        String cat = (d.getProducto() != null && d.getProducto().getCategoria() != null)
-                                        ? d.getProducto().getCategoria().getNombre()
-                                        : "General";
-                        ventasPorCategoria.merge(cat, d.getImporte() != null ? d.getImporte() : BigDecimal.ZERO,
-                                        BigDecimal::add);
-                }
+    private void addHeaderPair(PdfPTable t, String c1, String c2, Color cafe, Font fTh) {
+        PdfPCell h1 = new PdfPCell(new Phrase(c1, fTh));
+        h1.setBackgroundColor(cafe);
+        h1.setBorderColor(cafe);
+        h1.setPadding(6f);
+        t.addCell(h1);
+        PdfPCell h2 = new PdfPCell(new Phrase(c2, fTh));
+        h2.setBackgroundColor(cafe);
+        h2.setBorderColor(cafe);
+        h2.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        h2.setPadding(6f);
+        t.addCell(h2);
+    }
 
-                List<Map<String, Object>> semanaList = porDia.entrySet().stream()
-                                .map(e -> Map.<String, Object>of("fecha", e.getKey().toString(), "total", e.getValue()))
-                                .toList();
+    private void addCell(PdfPTable t, String txt, Font f, int align, Color borde) {
+        PdfPCell c = new PdfPCell(new Phrase(txt, f));
+        c.setHorizontalAlignment(align);
+        c.setBorderColor(borde);
+        c.setPadding(5f);
+        t.addCell(c);
+    }
 
-                List<Map<String, Object>> categoriaList = ventasPorCategoria.entrySet().stream()
-                                .map(e -> Map.<String, Object>of("categoria", e.getKey(), "total", e.getValue()))
-                                .toList();
+    private String fmtBd(BigDecimal val) {
+        return (val != null ? val : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
 
-                Map<String, Object> resp = new LinkedHashMap<>();
-                resp.put("ventasDia", ventasHoy);
-                resp.put("variacionVentas", Math.round(variacion * 10.0) / 10.0);
-                resp.put("saldoCaja", saldoCaja);
-                resp.put("alertasStock", alertasStock);
-                resp.put("ventasSemana", semanaList);
-                resp.put("ventasCategoria", categoriaList);
-                return ResponseEntity.ok(resp);
+    private Map<String, Object> construirReporteIngresos(String inicio, String fin, String agrupacion) {
+        String normAgrup = normalizarAgrupacion(agrupacion);
+        LocalDate dIni = parseDateParam(inicio);
+        LocalDate dFin = parseDateParam(fin);
+        String dIniStr = dIni != null ? dIni.toString() + " 00:00:00" : null;
+        String dFinStr = dFin != null ? dFin.toString() + " 23:59:59" : null;
+        LocalDateTime ldtIni = dIni != null ? dIni.atStartOfDay() : null;
+        LocalDateTime ldtFin = dFin != null ? dFin.atTime(23, 59, 59) : null;
+
+        List<venta> ventasValidas = ventaRepository.buscarVentasActivasPorRango(dIniStr, dFinStr);
+        List<Integer> idsVentas = ventasValidas.stream().map(venta::getIdventa).toList();
+        List<detalleventa> detalles = idsVentas.isEmpty()
+                ? List.of()
+                : detalleventaRepository.findByVentaIdventaIn(idsVentas);
+
+        Map<Integer, BigDecimal> brutoPorVenta = detalles.stream()
+                .collect(Collectors.groupingBy(
+                        d -> d.getVenta().getIdventa(),
+                        Collectors.reducing(BigDecimal.ZERO,
+                                d -> d.getImporte() != null ? d.getImporte() : BigDecimal.ZERO,
+                                BigDecimal::add)));
+
+        Map<Integer, BigDecimal> montoNetoPorVenta = new LinkedHashMap<>();
+        BigDecimal totalVentasSuma = BigDecimal.ZERO;
+        for (venta v : ventasValidas) {
+            BigDecimal neto = resolverMontoNeto(v, brutoPorVenta);
+            montoNetoPorVenta.put(v.getIdventa(), neto);
+            totalVentasSuma = totalVentasSuma.add(neto);
         }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/productos")
-        public ResponseEntity<Map<String, Object>> reporteProductos(
-                        @RequestParam(required = false) String inicio,
-                        @RequestParam(required = false) String fin) {
-                LocalDate dIni = parseDateParam(inicio);
-                LocalDate dFin = parseDateParam(fin);
-
-                List<venta> ventasValidas = ventaRepository.findAll().stream()
-                                .filter(v -> v.getEstadoVenta() != EstadoVenta.ANULADA && v.isEstado())
-                                .filter(v -> enRango(parseFecha(v.getFecha()), dIni, dFin))
-                                .toList();
-
-                var idsVentas = ventasValidas.stream().map(venta::getIdventa).collect(Collectors.toSet());
-                List<detalleventa> detalles = detalleventaRepository.findAll().stream()
-                                .filter(d -> d.getVenta() != null && idsVentas.contains(d.getVenta().getIdventa()))
-                                .toList();
-
-                BigDecimal totalVentasSuma = detalles.stream()
-                                .map(d -> d.getImporte() != null ? d.getImporte() : BigDecimal.ZERO)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                Map<String, Integer> topVendidosMap = new LinkedHashMap<>();
-                for (detalleventa d : detalles) {
-                        String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
-                        topVendidosMap.merge(nombre, d.getCantidad() != null ? d.getCantidad() : 0, Integer::sum);
-                }
-
-                List<Pedido> pedidos = pedidoRepository.findAll().stream()
-                                .filter(p -> p.getEstado() != EstadoPedido.CANCELADO)
-                                .filter(p -> enRango(p.getFecha() != null ? p.getFecha().toLocalDate() : null, dIni,
-                                                dFin))
-                                .toList();
-
-                BigDecimal totalPedidosSuma = pedidos.stream()
-                                .map(p -> p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO)
-                                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                Map<String, Integer> topMermasMap = new LinkedHashMap<>();
-                for (merma m : mermaRepository.findAll()) {
-                        LocalDate fMerma = m.getFechahora() != null ? m.getFechahora().toLocalDate() : null;
-                        if (!enRango(fMerma, dIni, dFin))
-                                continue;
-                        String nombre = m.getProducto() != null ? m.getProducto().getNombre() : "Producto";
-                        topMermasMap.merge(nombre, m.getCantidad() != null ? m.getCantidad() : 0, Integer::sum);
-                }
-
-                List<Map<String, Object>> topVendidos = topVendidosMap.entrySet().stream()
-                                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                                .limit(10)
-                                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "cantidad", e.getValue()))
-                                .toList();
-
-                List<Map<String, Object>> topMermas = topMermasMap.entrySet().stream()
-                                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                                .limit(10)
-                                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "cantidad", e.getValue()))
-                                .toList();
-
-                return ResponseEntity.ok(Map.of(
-                                "totalVentasSuma", totalVentasSuma,
-                                "totalVentasCount", ventasValidas.size(),
-                                "totalPedidosSuma", totalPedidosSuma,
-                                "totalPedidosCount", pedidos.size(),
-                                "topVendidos", topVendidos,
-                                "topMermas", topMermas));
+        Map<String, Integer> topVendidosMap = new LinkedHashMap<>();
+        for (detalleventa d : detalles) {
+            String nombre = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
+            topVendidosMap.merge(nombre, d.getCantidad() != null ? d.getCantidad() : 0, Integer::sum);
         }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/clientes")
-        public ResponseEntity<Map<String, Object>> reporteClientes(
-                        @RequestParam(required = false) String inicio,
-                        @RequestParam(required = false) String fin) {
-                LocalDate dIni = parseDateParam(inicio);
-                LocalDate dFin = parseDateParam(fin);
+        List<Pedido> pedidos = pedidoRepository.buscarNoCanceladosPorRango(ldtIni, ldtFin);
 
-                Map<Integer, BigDecimal> totalPorVenta = detalleventaRepository.findAll().stream()
-                                .filter(d -> d.getVenta() != null && d.getImporte() != null)
-                                .collect(Collectors.groupingBy(
-                                                d -> d.getVenta().getIdventa(),
-                                                Collectors.reducing(BigDecimal.ZERO, detalleventa::getImporte,
-                                                                BigDecimal::add)));
+        BigDecimal totalPedidosSuma = pedidos.stream()
+                .map(p -> p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-                Map<String, Integer> frecuencia = new LinkedHashMap<>();
-                Map<String, BigDecimal> sumaPorCliente = new LinkedHashMap<>();
-                for (venta v : ventaRepository.findAll()) {
-                        if (v.getEstadoVenta() == EstadoVenta.ANULADA || !v.isEstado() || v.getCliente() == null)
-                                continue;
-                        if (!enRango(parseFecha(v.getFecha()), dIni, dFin))
-                                continue;
-                        String nombre = nombreCliente(v.getCliente().getNombre(), v.getCliente().getApellido(),
-                                        v.getCliente().getRazonsocial());
-                        frecuencia.merge(nombre, 1, Integer::sum);
-                        sumaPorCliente.merge(nombre, totalPorVenta.getOrDefault(v.getIdventa(), BigDecimal.ZERO),
-                                        BigDecimal::add);
-                }
+        // Segmentación por período: [0]=ventas, [1]=pedidos
+        Map<LocalDate, BigDecimal[]> ingresosPorBucket = new TreeMap<>();
+        Map<LocalDate, Integer> transaccionesPorBucket = new TreeMap<>();
 
-                List<Map<String, Object>> topFrecuentes = frecuencia.entrySet().stream()
-                                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                                .limit(10)
-                                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "compras", e.getValue()))
-                                .toList();
-
-                List<Map<String, Object>> mayorTicket = sumaPorCliente.entrySet().stream()
-                                .map(e -> {
-                                        int cnt = frecuencia.getOrDefault(e.getKey(), 1);
-                                        BigDecimal prom = e.getValue().divide(BigDecimal.valueOf(cnt), 2,
-                                                        RoundingMode.HALF_UP);
-                                        return Map.<String, Object>of("nombre", e.getKey(), "promedio", prom);
-                                })
-                                .sorted((a, b) -> ((BigDecimal) b.get("promedio"))
-                                                .compareTo((BigDecimal) a.get("promedio")))
-                                .limit(10)
-                                .toList();
-
-                List<Map<String, Object>> pendientesPago = pedidoRepository.findAll().stream()
-                                .filter(p -> "PENDIENTE".equalsIgnoreCase(p.getEstadoPago())
-                                                && p.getEstado() != EstadoPedido.CANCELADO)
-                                .filter(p -> enRango(p.getFecha() != null ? p.getFecha().toLocalDate() : null, dIni,
-                                                dFin))
-                                .map(p -> Map.<String, Object>of(
-                                                "cliente",
-                                                p.getCliente() != null ? nombreCliente(p.getCliente().getNombre(),
-                                                                p.getCliente().getApellido(),
-                                                                p.getCliente().getRazonsocial()) : "-",
-                                                "nro_pedido", "PED-" + String.format("%04d", p.getIdpedido()),
-                                                "fecha", p.getFecha() != null ? p.getFecha().toString() : "",
-                                                "total", p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO))
-                                .toList();
-
-                return ResponseEntity.ok(Map.of(
-                                "topFrecuentes", topFrecuentes,
-                                "mayorTicket", mayorTicket,
-                                "pendientesPago", pendientesPago));
+        for (venta v : ventasValidas) {
+            LocalDate fv = parseFecha(v.getFecha());
+            if (fv == null) {
+                continue;
+            }
+            LocalDate bucket = calcularBucketPeriodo(fv, normAgrup);
+            BigDecimal monto = montoNetoPorVenta.getOrDefault(v.getIdventa(), BigDecimal.ZERO);
+            BigDecimal[] acc = ingresosPorBucket.computeIfAbsent(bucket, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+            acc[0] = acc[0].add(monto);
+            transaccionesPorBucket.merge(bucket, 1, Integer::sum);
+        }
+        for (Pedido p : pedidos) {
+            LocalDate fp = p.getFecha() != null ? p.getFecha().toLocalDate() : null;
+            if (fp == null) {
+                continue;
+            }
+            LocalDate bucket = calcularBucketPeriodo(fp, normAgrup);
+            BigDecimal monto = p.getTotal() != null ? p.getTotal() : BigDecimal.ZERO;
+            BigDecimal[] acc = ingresosPorBucket.computeIfAbsent(bucket, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+            acc[1] = acc[1].add(monto);
+            transaccionesPorBucket.merge(bucket, 1, Integer::sum);
         }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/cajas")
-        public ResponseEntity<Map<String, Object>> reporteCajas(
-                        @RequestParam(required = false) String inicio,
-                        @RequestParam(required = false) String fin) {
-                LocalDate dIni = parseDateParam(inicio);
-                LocalDate dFin = parseDateParam(fin);
+        List<Map<String, Object>> ingresosDetalle = ingresosPorBucket.entrySet().stream().map(e -> {
+            String etiqueta = formatearBucketPeriodo(e.getKey(), normAgrup);
+            BigDecimal vTot = e.getValue()[0].setScale(2, RoundingMode.HALF_UP);
+            BigDecimal pTot = e.getValue()[1].setScale(2, RoundingMode.HALF_UP);
+            BigDecimal tot = vTot.add(pTot).setScale(2, RoundingMode.HALF_UP);
 
-                List<movimientocaja> movs = movimientocajaRepository.findAll().stream()
-                                .filter(m -> enRango(
-                                                m.getFh_apertura() != null ? m.getFh_apertura().toLocalDate() : null,
-                                                dIni, dFin))
-                                .toList();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("fecha", etiqueta);
+            item.put("periodo", etiqueta);
+            item.put("transacciones", transaccionesPorBucket.getOrDefault(e.getKey(), 0));
+            item.put("ventasTotal", vTot);
+            item.put("pedidosTotal", pTot);
+            item.put("total", tot);
+            return item;
+        }).toList();
 
-                Map<LocalDate, BigDecimal> totalPorDia = new LinkedHashMap<>();
-                Map<LocalDate, Integer> aperturasPorDia = new LinkedHashMap<>();
-                Map<String, Integer> aperturasPorCaja = new LinkedHashMap<>();
-                Map<String, BigDecimal> totalPorCaja = new LinkedHashMap<>();
-
-                for (movimientocaja m : movs) {
-                        BigDecimal monto = m.getMontofinal() != null ? m.getMontofinal()
-                                        : (m.getMontoTeorico() != null ? m.getMontoTeorico()
-                                                        : (m.getMontoinicial() != null ? m.getMontoinicial()
-                                                                        : BigDecimal.ZERO));
-                        if (m.getFh_apertura() != null) {
-                                LocalDate dia = m.getFh_apertura().toLocalDate();
-                                totalPorDia.merge(dia, monto, BigDecimal::add);
-                                aperturasPorDia.merge(dia, 1, Integer::sum);
-                        }
-                        String nomCaja = m.getCaja() != null ? m.getCaja().getNombre() : "Caja";
-                        aperturasPorCaja.merge(nomCaja, 1, Integer::sum);
-                        totalPorCaja.merge(nomCaja, monto, BigDecimal::add);
-                }
-
-                List<Map<String, Object>> evolucionDiaria = totalPorDia.entrySet().stream()
-                                .sorted(Map.Entry.comparingByKey())
-                                .map(e -> Map.<String, Object>of(
-                                                "dia", e.getKey().toString(),
-                                                "total", e.getValue(),
-                                                "aperturas", aperturasPorDia.getOrDefault(e.getKey(), 0)))
-                                .toList();
-
-                List<Map<String, Object>> cajasResumen = aperturasPorCaja.entrySet().stream()
-                                .map(e -> Map.<String, Object>of(
-                                                "caja", e.getKey(),
-                                                "aperturas", e.getValue(),
-                                                "total", totalPorCaja.getOrDefault(e.getKey(), BigDecimal.ZERO)))
-                                .toList();
-
-                return ResponseEntity.ok(Map.of(
-                                "evolucionDiaria", evolucionDiaria,
-                                "cajasResumen", cajasResumen));
+        Map<String, Integer> topMermasMap = new LinkedHashMap<>();
+        for (merma m : mermaRepository.buscarPorRangoFecha(ldtIni, ldtFin)) {
+            String nombre = m.getProducto() != null ? m.getProducto().getNombre() : "Producto";
+            topMermasMap.merge(nombre, m.getCantidad() != null ? m.getCantidad() : 0, Integer::sum);
         }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/descuentos")
-        public ResponseEntity<Map<String, Object>> reporteDescuentos() {
-                List<Descuento> lista = descuentoRepository.findAll();
-                List<Map<String, Object>> top = lista.stream()
-                                .map(d -> Map.<String, Object>of(
-                                                "nombre", d.getNombre() + " (" + d.getPorcentaje() + "%)",
-                                                "usos", d.isEstado() ? 1 : 0,
-                                                "descontado", BigDecimal.ZERO))
-                                .toList();
-                return ResponseEntity.ok(Map.of("topDescuentos", top));
+        List<Map<String, Object>> topVendidos = topVendidosMap.entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .limit(10)
+                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "cantidad", e.getValue()))
+                .toList();
+
+        List<Map<String, Object>> topMermas = topMermasMap.entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .limit(10)
+                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "cantidad", e.getValue()))
+                .toList();
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("agrupacion", normAgrup);
+        resp.put("totalVentasSuma", totalVentasSuma.setScale(2, RoundingMode.HALF_UP));
+        resp.put("totalVentasCount", ventasValidas.size());
+        resp.put("totalPedidosSuma", totalPedidosSuma.setScale(2, RoundingMode.HALF_UP));
+        resp.put("totalPedidosCount", pedidos.size());
+        resp.put("totalIngresos", totalVentasSuma.add(totalPedidosSuma).setScale(2, RoundingMode.HALF_UP));
+        resp.put("ingresosDetalle", ingresosDetalle);
+        resp.put("topVendidos", topVendidos);
+        resp.put("topMermas", topMermas);
+        return resp;
+    }
+
+    private String normalizarAgrupacion(String agrupacion) {
+        String up = agrupacion != null ? agrupacion.trim().toUpperCase() : "DIA";
+        if ("SEMANA".equals(up) || "MES".equals(up)) {
+            return up;
         }
+        return "DIA";
+    }
 
-        @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CONTADOR')")
-        @GetMapping("/pedidos")
-        public ResponseEntity<Map<String, Object>> reportePedidos(
-                        @RequestParam(required = false) String inicio,
-                        @RequestParam(required = false) String fin) {
-                LocalDate dIni = parseDateParam(inicio);
-                LocalDate dFin = parseDateParam(fin);
+    private LocalDate calcularBucketPeriodo(LocalDate fecha, String normAgrup) {
+        return switch (normAgrup) {
+            case "SEMANA" -> fecha.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            case "MES" -> fecha.withDayOfMonth(1);
+            default -> fecha;
+        };
+    }
 
-                List<Pedido> pedidos = pedidoRepository.findAll().stream()
-                                .filter(p -> enRango(p.getFecha() != null ? p.getFecha().toLocalDate() : null, dIni,
-                                                dFin))
-                                .toList();
+    private String formatearBucketPeriodo(LocalDate bucket, String normAgrup) {
+        return switch (normAgrup) {
+            case "SEMANA" -> "Sem " + bucket.format(DM_FMT) + " - " + bucket.plusDays(6).format(DMY_FMT);
+            case "MES" -> bucket.format(YM_FMT);
+            default -> bucket.toString();
+        };
+    }
 
-                Map<String, Integer> estadosMap = new LinkedHashMap<>();
-                Map<String, Integer> entregasMap = new LinkedHashMap<>();
-                Map<String, Integer> topProdMap = new LinkedHashMap<>();
-
-                for (Pedido p : pedidos) {
-                        estadosMap.merge(p.getEstado() != null ? p.getEstado().name() : "PENDIENTE", 1, Integer::sum);
-                        entregasMap.merge(p.getTipoEntrega() != null ? p.getTipoEntrega() : "RECOJO", 1, Integer::sum);
-                        if (p.getDetalles() != null) {
-                                for (DetallePedido d : p.getDetalles()) {
-                                        String nom = d.getProducto() != null ? d.getProducto().getNombre() : "Producto";
-                                        topProdMap.merge(nom, d.getCantidad() != null ? d.getCantidad() : 0,
-                                                        Integer::sum);
-                                }
-                        }
-                }
-
-                List<Map<String, Object>> estados = estadosMap.entrySet().stream()
-                                .map(e -> Map.<String, Object>of("estado", e.getKey(), "cantidad", e.getValue()))
-                                .toList();
-                List<Map<String, Object>> tiposEntrega = entregasMap.entrySet().stream()
-                                .map(e -> Map.<String, Object>of("tipo", e.getKey(), "cantidad", e.getValue()))
-                                .toList();
-                List<Map<String, Object>> topPedidos = topProdMap.entrySet().stream()
-                                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
-                                .limit(10)
-                                .map(e -> Map.<String, Object>of("nombre", e.getKey(), "cantidad", e.getValue()))
-                                .toList();
-
-                return ResponseEntity.ok(Map.of(
-                                "estados", estados,
-                                "tiposEntrega", tiposEntrega,
-                                "topPedidos", topPedidos));
+    private Map<Integer, BigDecimal> cargarMontosLegacyEnLote(List<venta> ventas) {
+        List<Integer> legacyIds = ventas.stream()
+                .filter(v -> !hasStoredNeto(v))
+                .map(venta::getIdventa)
+                .toList();
+        if (legacyIds.isEmpty()) {
+            return Map.of();
         }
+        return detalleventaRepository.findByVentaIdventaIn(legacyIds)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        d -> d.getVenta().getIdventa(),
+                        Collectors.reducing(BigDecimal.ZERO,
+                                d -> d.getImporte() != null ? d.getImporte() : BigDecimal.ZERO,
+                                BigDecimal::add)));
+    }
 
-        private LocalDate parseDateParam(String s) {
-                if (s == null || s.trim().isEmpty())
-                        return null;
-                try {
-                        return LocalDate.parse(s.trim());
-                } catch (Exception e) {
-                        return null;
-                }
+    private BigDecimal resolverMontoNeto(venta v, Map<Integer, BigDecimal> brutoMap) {
+        if (hasStoredNeto(v)) {
+            return v.getTotalNeto().setScale(2, RoundingMode.HALF_UP);
         }
+        BigDecimal desc = v.getMontoDescuento() != null ? v.getMontoDescuento() : BigDecimal.ZERO;
+        return brutoMap.getOrDefault(v.getIdventa(), BigDecimal.ZERO)
+                .subtract(desc)
+                .max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
 
-        private LocalDate parseFecha(String fechaStr) {
-                if (fechaStr == null || fechaStr.trim().isEmpty())
-                        return null;
-                String clean = fechaStr.trim();
-                try {
-                        if (clean.length() >= 10)
-                                return LocalDate.parse(clean.substring(0, 10));
-                } catch (Exception ignored) {
-                }
-                return null;
-        }
+    private boolean hasStoredNeto(venta v) {
+        boolean tieneDescuento = v.getMontoDescuento() != null
+                && v.getMontoDescuento().compareTo(BigDecimal.ZERO) > 0;
+        return v.getTotalNeto() != null
+                && (v.getTotalNeto().compareTo(BigDecimal.ZERO) > 0 || tieneDescuento);
+    }
 
-        private boolean enRango(LocalDate fecha, LocalDate inicio, LocalDate fin) {
-                if (inicio == null && fin == null)
-                        return true;
-                if (fecha == null)
-                        return false;
-                if (inicio != null && fecha.isBefore(inicio))
-                        return false;
-                if (fin != null && fecha.isAfter(fin))
-                        return false;
-                return true;
+    private LocalDate parseDateParam(String s) {
+        if (s == null || s.trim().isEmpty()) {
+            return null;
         }
+        try {
+            return LocalDate.parse(s.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
 
-        private String nombreCliente(String nom, String ape, String rs) {
-                String full = ((nom != null ? nom : "") + " " + (ape != null ? ape : "")).trim();
-                return !full.isEmpty() ? full : (rs != null ? rs : "Cliente");
+    private LocalDate parseFecha(String fechaStr) {
+        if (fechaStr == null || fechaStr.trim().isEmpty()) {
+            return null;
         }
+        String clean = fechaStr.trim();
+        try {
+            if (clean.length() >= 10) {
+                return LocalDate.parse(clean.substring(0, 10));
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
 }

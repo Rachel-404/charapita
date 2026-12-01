@@ -1,7 +1,22 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const api = window.apiFetch;
     const esc = window.escHtml || ((s) => String(s ?? ""));
-    const currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    let currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    if (!currentUser.rol) {
+        try {
+            const me = await api("/api/usuarios/me");
+            currentUser = {
+                idusuario: me.idusuario,
+                dni: me.dni,
+                nombre: me.nombre,
+                apellido: me.apellido,
+                correo: me.correo,
+                rol: (me?.rol?.nombre || "").trim().toUpperCase()
+            };
+        } catch (e) {
+            return;
+        }
+    }
     const rolActual = String(currentUser.rol || "").toUpperCase();
 
     const alertContainer = document.getElementById("alertContainer");
@@ -19,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const motivoMermaForm = document.getElementById("motivoMermaForm");
 
     if (btnExportExcel) {
-        btnExportExcel.style.display = ["ADMINISTRADOR", "SUPERVISOR", "CONTADOR"].includes(rolActual)
+        btnExportExcel.style.display = ["ADMINISTRADOR", "SUPERVISOR", "ALMACENERO", "CONTADOR"].includes(rolActual)
             ? "inline-flex"
             : "none";
     }
@@ -27,7 +42,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let productosData = [];
     let inventariosMap = new Map();
     let motivosData = [];
-    let usuariosData = [];
     let mermasData = [];
     let paginaActual = 1;
 
@@ -50,18 +64,16 @@ document.addEventListener("DOMContentLoaded", () => {
             mermasTable.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando mermas...</td></tr>';
         }
         try {
-            const [mList, motList, prodList, invList, usrList] = await Promise.all([
+            const [mList, motList, prodList, invList] = await Promise.all([
                 api("/api/mermas"),
                 api("/api/motivomermas"),
                 api("/api/productos"),
-                api("/api/inventarios").catch(() => []),
-                api("/api/usuarios").catch(() => (currentUser.idusuario ? [currentUser] : []))
+                api("/api/inventarios").catch(() => [])
             ]);
 
             mermasData = Array.isArray(mList) ? mList : [];
             motivosData = Array.isArray(motList) ? motList : [];
             productosData = Array.isArray(prodList) ? prodList : [];
-            usuariosData = Array.isArray(usrList) ? usrList : [];
 
             inventariosMap = new Map();
             (Array.isArray(invList) ? invList : []).forEach(inv => {
@@ -93,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (motSel) {
             motSel.innerHTML = '<option value="">Seleccione motivo...</option>';
-            motivosData.forEach(m => {
+            motivosData.filter(m => m.estado !== false).forEach(m => {
                 motSel.innerHTML += `<option value="${m.idmotivo}">${esc(m.descripcion)}</option>`;
             });
         }
@@ -107,17 +119,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     prodSel.innerHTML += `<option value="${p.idproducto}">${esc(p.nombre)} (Stock: ${stock})</option>`;
                 }
             });
-        }
-
-        const usrSel = document.getElementById("idusuario");
-        if (usrSel) {
-            usrSel.innerHTML = '<option value="">Seleccione responsable...</option>';
-            usuariosData.forEach(u => {
-                const nombre = `${u.nombre || ""} ${u.apellido || ""}`.trim();
-                const rolNom = u.rol?.nombre || u.rol || "";
-                usrSel.innerHTML += `<option value="${u.idusuario}">${esc(nombre)}${rolNom ? ` (${esc(rolNom)})` : ""}</option>`;
-            });
-            if (currentUser.idusuario) usrSel.value = String(currentUser.idusuario);
         }
     }
 
@@ -217,8 +218,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("btnNuevaMerma")?.addEventListener("click", () => {
         mermaForm?.reset();
-        const usrSel = document.getElementById("idusuario");
-        if (usrSel && currentUser.idusuario) usrSel.value = String(currentUser.idusuario);
         if (mermaModal) mermaModal.style.display = "flex";
     });
     document.getElementById("btnCloseModal")?.addEventListener("click", () => { mermaModal.style.display = "none"; });

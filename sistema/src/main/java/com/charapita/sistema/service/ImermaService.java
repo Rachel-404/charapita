@@ -9,6 +9,5 @@ public interface ImermaService {
     List<merma> listarTodas();
     Optional<merma> buscarPorId(Integer id);
     merma guardar(merma merma);
-    void desactivar(Integer id);
 
 }

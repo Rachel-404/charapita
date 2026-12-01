@@ -1,15 +1,73 @@
 document.addEventListener("DOMContentLoaded", async () => {
     const api = window.apiFetch;
+    const esc = window.escHtml || ((s) => String(s ?? ""));
     let chartSemanaInstance = null;
     let chartCatInstance = null;
+
+    let currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    if (!currentUser.rol) {
+        try {
+            const me = await api("/api/usuarios/me");
+            currentUser = {
+                idusuario: me.idusuario,
+                rol: (me?.rol?.nombre || "").trim().toUpperCase()
+            };
+        } catch (e) {}
+    }
+    const rolActual = String(currentUser.rol || "").toUpperCase();
+    const puedeVerMermas = ["ADMINISTRADOR", "ALMACENERO"].includes(rolActual);
+
+    if (rolActual === "ALMACENERO") {
+        document.querySelectorAll(".kpi-sales, .kpi-cash").forEach(card => {
+            card.onclick = null;
+            card.style.cursor = "default";
+            card.removeAttribute("title");
+        });
+    }
 
     function fmtMoneda(val) {
         return `S/ ${Number(val || 0).toFixed(2)}`;
     }
 
+    async function cargarMermasRecientes() {
+        const card = document.getElementById("cardMermasRecientes");
+        const tbody = document.querySelector("#tablaMermasRecientes tbody");
+        if (!card || !tbody || !puedeVerMermas) {
+            if (card) card.style.display = "none";
+            return;
+        }
+        card.style.display = "block";
+        try {
+            const mermas = await api("/api/reportes/mermas-recientes");
+            const lista = Array.isArray(mermas) ? mermas : [];
+            if (lista.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">No hay mermas recientes registradas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = lista.map(m => {
+                const fStr = m.fecha ? new Date(m.fecha).toLocaleString("es-PE") : "-";
+                const skuTxt = m.sku ? ` <small style="color:var(--text-muted);">(${esc(m.sku)})</small>` : "";
+                return `
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                        <td style="padding:10px 8px;">${esc(fStr)}</td>
+                        <td style="padding:10px 8px;"><strong>${esc(m.producto || "-")}</strong>${skuTxt}</td>
+                        <td style="padding:10px 8px; color:#F87171; font-weight:700;">-${Number(m.cantidad || 0)}</td>
+                        <td style="padding:10px 8px;">${esc(m.motivo || "-")}</td>
+                        <td style="padding:10px 8px; text-align:right;">${fmtMoneda(m.perdidaEstimada)}</td>
+                    </tr>
+                `;
+            }).join("");
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding:14px; text-align:center; color:#F87171;">${esc(err.message || "Error al cargar mermas recientes.")}</td></tr>`;
+        }
+    }
+
     async function cargarDashboard() {
         try {
-            const data = await api("/api/reportes/dashboard");
+            const [data] = await Promise.all([
+                api("/api/reportes/dashboard"),
+                cargarMermasRecientes()
+            ]);
 
             const elVentas = document.getElementById("kpi-ventas");
             if (elVentas) elVentas.textContent = fmtMoneda(data.ventasDia);
@@ -18,8 +76,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (elVariacion) {
                 const varVal = Number(data.variacionVentas || 0);
                 const signo = varVal >= 0 ? "+" : "";
-                elVariacion.textContent = `${signo}${varVal.toFixed(1)}% vs ayer`;
-                elVariacion.className = "kpi-sub " + (varVal >= 0 ? "text-success" : "text-danger");
+                elVariacion.textContent = `${signo}${varVal.toFixed(1)}% vs Ayer`;
+                elVariacion.className = "kpi-trend " + (varVal > 0 ? "trend-up" : (varVal < 0 ? "trend-down" : "trend-neutral"));
             }
 
             const elCaja = document.getElementById("kpi-caja");
@@ -92,5 +150,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    window.initDashboard = cargarDashboard;
     await cargarDashboard();
 });

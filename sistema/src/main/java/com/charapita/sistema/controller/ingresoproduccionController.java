@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +14,6 @@ import com.charapita.sistema.entity.detalleingreso;
 import com.charapita.sistema.entity.ingresoproduccion;
 import com.charapita.sistema.service.IingresoproduccionService;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/ingresos")
 @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'ALMACENERO')")

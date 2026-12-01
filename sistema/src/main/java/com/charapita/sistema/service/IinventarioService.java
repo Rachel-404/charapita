@@ -11,6 +11,5 @@ public interface IinventarioService {
     List<inventario> listarTodos();
     Optional<inventario> buscarPorId(Integer id);
     inventario guardar(inventario inventario);
-    void desactivar(Integer id);
     AuditoriaInventario ajustarStock(Integer idInventario, Integer idUsuario, TipoAjuste tipoAjuste, Integer cantidad, String motivo);
 }

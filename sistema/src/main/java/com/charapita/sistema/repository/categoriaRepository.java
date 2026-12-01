@@ -8,4 +8,7 @@ import com.charapita.sistema.entity.categoria;
 @Repository
 public interface categoriaRepository extends JpaRepository<categoria, Integer> {
 
+    boolean existsByNombreIgnoreCase(String nombre);
+
+    boolean existsByNombreIgnoreCaseAndIdcategoriaNot(String nombre, int idcategoria);
 }

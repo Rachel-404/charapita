@@ -248,7 +248,7 @@
                 </div>
             </div>
 
-            <div class="kpi-card kpi-alerts" style="cursor: pointer;" title="Ir al Catálogo e Inventario" onclick="window.irA('inventario/productos.html')">
+            <div class="kpi-card kpi-alerts" style="cursor: pointer;" title="Ver alertas de stock en Catálogo e Inventario" onclick="window.irA('inventario/productos.html?filtro=alertas')">
                 <div class="kpi-title"><i class="fa-solid fa-triangle-exclamation"></i> Alertas de Stock</div>
                 <div class="kpi-value" id="kpi-alertas">0</div>
                 <div class="kpi-trend trend-down" style="background: rgba(239, 68, 68, 0.1); color: #F87171;">
@@ -278,8 +278,35 @@
             </div>
         </div>
 
+        <!-- Mermas Recientes (UC-018) -->
+        <div class="chart-card" id="cardMermasRecientes" style="display: none; margin-top: 20px;">
+            <div class="chart-header" style="flex-wrap: wrap; gap: 10px;">
+                <h3 class="chart-title"><i class="fa-solid fa-trash-can" style="color: #F87171;"></i> Mermas Recientes</h3>
+                <button type="button" class="refresh-btn" style="padding: 6px 14px; font-size: 0.85rem;" onclick="window.irA('inventario/mermas.html')">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver todas
+                </button>
+            </div>
+            <div class="table-responsive-wrap">
+                <table id="tablaMermasRecientes" style="width:100%; border-collapse:collapse; font-size:0.9rem; color:var(--text-main);">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.12); color: var(--text-muted); text-align:left;">
+                            <th style="padding:10px 8px;">Fecha</th>
+                            <th style="padding:10px 8px;">Producto</th>
+                            <th style="padding:10px 8px;">Cantidad</th>
+                            <th style="padding:10px 8px;">Motivo</th>
+                            <th style="padding:10px 8px; text-align:right;">Pérdida Est.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="5" style="padding:14px; text-align:center; color:var(--text-muted);">Cargando mermas recientes...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
     </div>
 
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/dashboard.js"></script>
 </body>

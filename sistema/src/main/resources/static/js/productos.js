@@ -1,8 +1,9 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     const alertContainer = document.getElementById("alertContainer");
     const productosTable = document.getElementById("productosTable")?.querySelector("tbody");
     const searchInput = document.getElementById("searchInput");
     const filterCategoria = document.getElementById("filterCategoria");
+    const filterStock = document.getElementById("filterStock");
     const btnLimpiar = document.getElementById("btnLimpiar");
 
     const productoModal = document.getElementById("productoModal");
@@ -21,18 +22,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const api = window.apiFetch;
     const esc = window.escHtml || ((s) => String(s ?? ""));
-    const currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    let currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    if (!currentUser.rol) {
+        try {
+            const me = await api("/api/usuarios/me");
+            currentUser = {
+                idusuario: me.idusuario,
+                dni: me.dni,
+                nombre: me.nombre,
+                apellido: me.apellido,
+                correo: me.correo,
+                rol: (me?.rol?.nombre || "").trim().toUpperCase()
+            };
+        } catch (e) {
+            return;
+        }
+    }
     const rolActual = String(currentUser.rol || "").toUpperCase();
-    const puedeEditarPrecio = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
-    const puedeGestionarCatalogo = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
-    const puedeCargarStock = ["ADMINISTRADOR", "SUPERVISOR", "ALMACENERO"].includes(rolActual);
     const esAdmin = rolActual === "ADMINISTRADOR";
+    const puedeEditarPrecio = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
+    const puedeEditarProducto = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
+    const puedeCargarStock = ["ADMINISTRADOR", "SUPERVISOR", "ALMACENERO"].includes(rolActual);
+    const puedeVerHistorial = ["ADMINISTRADOR", "SUPERVISOR", "ALMACENERO"].includes(rolActual);
+
+    const puedeVerAlertas = ["ADMINISTRADOR", "ALMACENERO", "CONTADOR"].includes(rolActual);
+    const filterStockBox = document.getElementById("filterStockBox");
+    const alertasStockBanner = document.getElementById("alertasStockBanner");
+    if (filterStockBox) filterStockBox.style.display = puedeVerAlertas ? "block" : "none";
+    let alertasStock = new Map();
+
+    if (puedeVerAlertas && filterStock) {
+        const qsFiltro = new URLSearchParams(window.location.search).get("filtro");
+        if (qsFiltro && qsFiltro.toLowerCase() === "alertas") {
+            filterStock.value = "ALERTAS";
+        }
+    }
 
     if (btnAjusteManual) btnAjusteManual.style.display = esAdmin ? "inline-flex" : "none";
     const btnNuevoProductoEl = document.getElementById("btnNuevoProducto");
-    if (btnNuevoProductoEl && !puedeGestionarCatalogo) btnNuevoProductoEl.style.display = "none";
+    if (btnNuevoProductoEl) btnNuevoProductoEl.style.display = esAdmin ? "inline-flex" : "none";
     const btnCargarStockEl = document.getElementById("btnCargarStock");
-    if (btnCargarStockEl && !puedeCargarStock) btnCargarStockEl.style.display = "none";
+    if (btnCargarStockEl) btnCargarStockEl.style.display = puedeCargarStock ? "inline-flex" : "none";
+    const btnNuevaCatEl = document.getElementById("btnNuevaCategoria");
+    if (btnNuevaCatEl) btnNuevaCatEl.style.display = puedeCargarStock ? "inline-flex" : "none";
+    const btnNuevaPresEl = document.getElementById("btnNuevaPresentacion");
+    if (btnNuevaPresEl) btnNuevaPresEl.style.display = puedeCargarStock ? "inline-flex" : "none";
 
     let categoriasData = [];
     let presentacionesData = [];
@@ -55,19 +89,51 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => { alertContainer.innerHTML = ""; }, 4000);
     }
 
+    function renderAlertasBanner() {
+        if (!alertasStockBanner || !puedeVerAlertas || alertasStock.size === 0) {
+            if (alertasStockBanner) {
+                alertasStockBanner.style.display = "none";
+                alertasStockBanner.innerHTML = "";
+            }
+            return;
+        }
+        const soloAlertas = filterStock?.value === "ALERTAS";
+        alertasStockBanner.style.display = "block";
+        alertasStockBanner.innerHTML = `
+            <div style="padding:12px 16px; border-radius:8px; background:#fff3e0; border:1px solid #ffe0b2; border-left:5px solid #e65100; color:#bf360c; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <i class="fa-solid fa-triangle-exclamation" style="font-size:1.15rem;"></i>
+                    <span><strong>Alertas de Stock:</strong> ${alertasStock.size} producto(s) activo(s) en nivel agotado, crítico o bajo.</span>
+                </div>
+                <button type="button" id="btnToggleBannerAlertas" style="padding:7px 14px; border:none; border-radius:6px; background:${soloAlertas ? "#4A3B32" : "#e65100"}; color:#fff; font-weight:600; cursor:pointer;">
+                    ${soloAlertas ? "Ver todos los productos" : "Ver solo alertas"}
+                </button>
+            </div>
+        `;
+        document.getElementById("btnToggleBannerAlertas")?.addEventListener("click", () => {
+            if (!filterStock) return;
+            filterStock.value = soloAlertas ? "" : "ALERTAS";
+            renderAlertasBanner();
+            aplicarFiltros(true);
+        });
+    }
+
     async function cargarTodo() {
         if (productosTable) {
             productosTable.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando catálogo...</td></tr>';
         }
         try {
-            const [cats, pres, prods, invs] = await Promise.all([
+            const [cats, pres, prods, invs, alertas] = await Promise.all([
                 api("/api/categorias"),
                 api("/api/presentacion"),
                 api("/api/productos"),
-                api("/api/inventarios").catch(() => [])
+                api("/api/inventarios").catch(() => []),
+                puedeVerAlertas ? api("/api/inventarios/alertas").catch(() => []) : Promise.resolve([])
             ]);
             categoriasData = Array.isArray(cats) ? cats : [];
             presentacionesData = Array.isArray(pres) ? pres : [];
+            alertasStock = new Map((Array.isArray(alertas) ? alertas : []).map(a => [a.idproducto, a.nivel]));
+
             const invList = Array.isArray(invs) ? invs : [];
             inventariosMap = new Map();
             invList.forEach(inv => {
@@ -86,6 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             poblarSelectores();
+            renderAlertasBanner();
             aplicarFiltros(false);
         } catch (err) {
             mostrarAlerta(err.message || "Error al cargar inventario.", "danger");
@@ -108,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (catSel) {
             catSel.innerHTML = '<option value="">Seleccione...</option>';
-            categoriasData.forEach(c => {
+            categoriasData.filter(c => c.estado !== false).forEach(c => {
                 catSel.innerHTML += `<option value="${c.idcategoria}">${esc(c.nombre)}</option>`;
             });
         }
@@ -116,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const presSel = document.getElementById("idpresentacion");
         if (presSel) {
             presSel.innerHTML = '<option value="">Seleccione...</option>';
-            presentacionesData.forEach(p => {
+            presentacionesData.filter(p => p.estado !== false).forEach(p => {
                 presSel.innerHTML += `<option value="${p.idpresentacion}">${esc(p.descripcion)}</option>`;
             });
         }
@@ -169,13 +236,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${esc(p.categoria?.nombre || "-")}</td>
                 <td>S/ ${Number(p.precio || 0).toFixed(2)}</td>
                 <td>${esc(p.presentacion?.descripcion || "-")}</td>
-                <td><span class="${stockClass}">${p.stockActual}</span></td>
+                <td><span class="${stockClass}">${p.stockActual}</span>${alertasStock.has(p.idproducto) ? ` <span class="badge badge-inactive" title="Nivel de alerta">${esc(alertasStock.get(p.idproducto))}</span>` : ""}</td>
                 <td>${p.stockMinimo}</td>
                 <td><span class="badge ${estadoClass}">${estadoTexto}</span></td>
                 <td>
-                    <button class="btn-icon btn-history" onclick="abrirHistorialProducto(${p.idproducto})" title="Historial de Movimientos"><i class="fa-solid fa-clock-rotate-left"></i></button>
-                    ${puedeGestionarCatalogo ? `<button class="btn-icon btn-edit" onclick="abrirModalProducto(${p.idproducto})" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>` : ""}
-                    ${puedeGestionarCatalogo ? `<button class="btn-icon btn-delete" onclick="toggleEstadoProducto(${p.idproducto}, ${Boolean(p.estado)})" title="${toggleTitle}"><i class="fa-solid ${toggleIcon}"></i></button>` : ""}
+                    ${puedeVerHistorial ? `<button class="btn-icon btn-history" onclick="abrirHistorialProducto(${p.idproducto})" title="Historial de Movimientos"><i class="fa-solid fa-clock-rotate-left"></i></button>` : ""}
+                    ${puedeEditarProducto ? `<button class="btn-icon btn-edit" onclick="abrirModalProducto(${p.idproducto})" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>` : ""}
+                    ${esAdmin ? `<button class="btn-icon btn-delete" onclick="toggleEstadoProducto(${p.idproducto}, ${Boolean(p.estado)})" title="${toggleTitle}"><i class="fa-solid ${toggleIcon}"></i></button>` : ""}
+                    ${(!puedeVerHistorial && !puedeEditarProducto && !esAdmin) ? '<span style="color:#888; font-size:0.8rem;">Solo lectura</span>' : ""}
                 </td>
             `;
             productosTable.appendChild(tr);
@@ -198,7 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 (p.nombre || "").toLowerCase().includes(term) ||
                 (p.sku || "").toLowerCase().includes(term);
             const matchCat = !catId || String(p.categoria?.idcategoria || "") === catId;
-            return matchText && matchCat;
+            const matchStock = filterStock?.value !== "ALERTAS" || alertasStock.has(p.idproducto);
+            return matchText && matchCat && matchStock;
         });
         renderizarProductos(filtrados);
     }
@@ -209,9 +278,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     searchInput?.addEventListener("input", aplicarFiltrosDebounced);
     filterCategoria?.addEventListener("change", () => aplicarFiltros(true));
+    filterStock?.addEventListener("change", async () => {
+        if (filterStock.value === "ALERTAS" && alertasStock.size === 0) {
+            try {
+                const alertas = await api("/api/inventarios/alertas");
+                alertasStock = new Map((alertas || []).map(a => [a.idproducto, a.nivel]));
+            } catch (err) {
+                mostrarAlerta(err.message || "No se pudieron cargar las alertas de stock.", "danger");
+                filterStock.value = "";
+                alertasStock = new Map();
+            }
+        }
+        renderAlertasBanner();
+        aplicarFiltros(true);
+    });
     btnLimpiar?.addEventListener("click", () => {
         if (searchInput) searchInput.value = "";
         if (filterCategoria) filterCategoria.value = "";
+        if (filterStock) filterStock.value = "";
+        renderAlertasBanner();
         aplicarFiltros(true);
     });
 
@@ -293,7 +378,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const filtrados = historialProductoActual.filter(h => {
             const tipo = String(h.tipo || "").toUpperCase();
-            if (tipoVal && tipo !== tipoVal) return false;
+            if (tipoVal && !(tipo === tipoVal || tipo.startsWith(tipoVal + " ("))) return false;
             if ((fi || ff) && h.fecha) {
                 const f = new Date(h.fecha);
                 if (!Number.isNaN(f.getTime())) {
@@ -315,7 +400,7 @@ document.addEventListener("DOMContentLoaded", () => {
         filtrados.forEach(h => {
             const fStr = h.fecha ? new Date(h.fecha).toLocaleString("es-PE") : "-";
             const t = String(h.tipo || "MOVIMIENTO").toUpperCase();
-            const color = t === "INGRESO" ? "#2e7d32" : (t === "MERMA" ? "#c62828" : "#1565c0");
+            const color = t === "INGRESO" ? "#2e7d32" : (t === "MERMA" ? "#c62828" : (t.startsWith("AJUSTE") ? "#e65100" : "#1565c0"));
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td>${esc(fStr)}</td>
@@ -397,6 +482,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const idRaw = document.getElementById("idproducto").value;
         const id = idRaw ? parseInt(idRaw, 10) : 0;
         const sku = document.getElementById("codigo").value.trim().toUpperCase();
+        if (!sku) {
+            mostrarAlerta("El SKU del producto es obligatorio.", "danger");
+            return;
+        }
         const nombre = document.getElementById("nombre").value.trim();
         const idcategoria = parseInt(document.getElementById("idcategoria").value, 10);
         const idpresentacion = parseInt(document.getElementById("idpresentacion").value, 10);
@@ -420,9 +509,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     presentacion: { idpresentacion }
                 };
                 const url = id > 0
-                    ? `/api/productos?stockMinimo=${stockMinimo}`
+                    ? `/api/productos/${id}?stockMinimo=${Math.max(0, stockMinimo)}`
                     : `/api/productos?stockInicial=${Math.max(0, stockInicial)}&stockMinimo=${Math.max(0, stockMinimo)}`;
-                await api(url, { method: "POST", body: JSON.stringify(payload) });
+                const method = id > 0 ? "PUT" : "POST";
+                await api(url, { method, body: JSON.stringify(payload) });
                 productoModal.style.display = "none";
                 mostrarAlerta(id > 0 ? "Producto actualizado correctamente." : "Producto registrado correctamente.", "success");
                 await cargarTodo();

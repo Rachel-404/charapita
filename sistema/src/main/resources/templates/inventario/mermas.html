@@ -65,6 +65,18 @@
         .btn-save:hover { background-color: #b71c1c; }
         
         #alertContainer { margin-bottom: 15px; }
+        @media (max-width: 900px) {
+            .crud-container { padding: 12px; }
+            .crud-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .filter-section { flex-direction: column; align-items: stretch; min-width: 0; width: 100%; }
+            .search-box, .filter-box select, .filter-box input[type="date"] { max-width: none; min-width: 0; width: 100%; }
+            .buttons-section { flex-wrap: wrap; width: 100%; }
+            .buttons-section button { flex: 1 1 auto; justify-content: center; }
+            .modal-content { width: 95%; padding: 16px; }
+            .modal-body-grid { grid-template-columns: 1fr; }
+            .form-group-full { grid-column: span 1; }
+        }
     </style>
 </head>
 <body class="iframe-body">
@@ -165,16 +177,6 @@
                         <label for="cantidad">Cantidad *</label>
                         <input type="number" id="cantidad" name="cantidad" min="1" required placeholder="Ej. 5">
                     </div>
-                    <div class="form-group form-group-full">
-                        <label for="idusuario">Responsable *</label>
-                        <select id="idusuario" name="idusuario" required>
-                            <option value="">Cargando usuarios...</option>
-                        </select>
-                    </div>
-                    <div class="form-group form-group-full">
-                        <label for="descripcion">Descripción / Detalle</label>
-                        <textarea id="descripcion" name="descripcion" rows="3" placeholder="Detalles de la pérdida..."></textarea>
-                    </div>
                 </div>
             </div>
         </form>
@@ -203,6 +205,7 @@
     </div>
 
     <!-- Script de lógica -->
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/mermas.js"></script>
 </body>

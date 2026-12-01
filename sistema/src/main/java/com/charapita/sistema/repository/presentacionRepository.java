@@ -8,4 +8,7 @@ import com.charapita.sistema.entity.presentacion;
 @Repository
 public interface presentacionRepository extends JpaRepository<presentacion, Integer> {
 
+    boolean existsByDescripcionIgnoreCase(String descripcion);
+
+    boolean existsByDescripcionIgnoreCaseAndIdpresentacionNot(String descripcion, int idpresentacion);
 }

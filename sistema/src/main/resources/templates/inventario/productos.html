@@ -75,6 +75,18 @@
         .btn-save:hover { background-color: #8A2D20; }
         
         #alertContainer { margin-bottom: 15px; }
+        @media (max-width: 900px) {
+            .crud-container { padding: 12px; }
+            .crud-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .filter-section { flex-direction: column; align-items: stretch; min-width: 0; width: 100%; }
+            .search-box, .filter-box select { max-width: none; width: 100%; }
+            .buttons-section { flex-wrap: wrap; width: 100%; }
+            .buttons-section button { flex: 1 1 auto; justify-content: center; }
+            .modal-content { width: 95%; padding: 16px; }
+            .modal-body-grid { grid-template-columns: 1fr; }
+            .form-group-full { grid-column: span 1; }
+        }
     </style>
 </head>
 <body class="iframe-body">
@@ -87,6 +99,7 @@
         </header>
 
         <div id="alertContainer"></div>
+        <div id="alertasStockBanner" style="display:none; margin-bottom:14px;"></div>
 
         <div class="action-bar">
             <div class="filter-section">
@@ -97,6 +110,12 @@
                 <div class="filter-box">
                     <select id="filterCategoria">
                         <option value="">Todas las categorías</option>
+                    </select>
+                </div>
+                <div class="filter-box" id="filterStockBox" style="display:none;">
+                    <select id="filterStock" title="Estado de stock (UC-012)">
+                        <option value="">Todo el stock</option>
+                        <option value="ALERTAS">Alertas de stock (agotado / crítico / bajo)</option>
                     </select>
                 </div>
                 <button class="btn-clear" id="btnLimpiar" title="Limpiar filtros">
@@ -200,7 +219,7 @@
 
     <!-- Modal Producto -->
     <div class="modal-overlay" id="productoModal">
-        <form class="modal-content" id="productoForm" enctype="multipart/form-data">
+        <form class="modal-content" id="productoForm">
             <div class="modal-header">
                 <h3 id="modalTitle">Nuevo Producto</h3>
                 <div style="display: flex; gap: 10px; align-items: center;">
@@ -255,14 +274,6 @@
                             <label for="descripcion">Descripción</label>
                             <textarea id="descripcion" name="descripcion" rows="2" placeholder="Detalles adicionales..."></textarea>
                         </div>
-                        <div class="form-group form-group-full">
-                            <label for="imagen">Imagen (Opcional)</label>
-                            <input type="file" id="imagen" accept="image/png, image/jpeg, image/jpg">
-                            <div id="currentImageContainer" style="margin-top: 10px; display: none;">
-                                <img id="currentImagePreview" src="" alt="Actual" style="max-height: 80px; border-radius: 4px;">
-                                <small style="display:block; color:#666;">Imagen actual</small>
-                            </div>
-                        </div>
                     </div>
                 </div>
         </form>
@@ -285,12 +296,6 @@
                             <label for="stock_idproducto">Producto *</label>
                             <select id="stock_idproducto" required>
                                 <option value="">Seleccione producto...</option>
-                            </select>
-                        </div>
-                        <div class="form-group form-group-full">
-                            <label for="stock_idproveedor">Origen / Planta</label>
-                            <select id="stock_idproveedor">
-                                <option value="PLANTA">Producción Interna / Planta Charapita</option>
                             </select>
                         </div>
                         
@@ -340,6 +345,7 @@
                         <option value="INGRESO">Ingresos</option>
                         <option value="VENTA">Ventas</option>
                         <option value="MERMA">Mermas</option>
+                            <option value="AJUSTE">Ajustes manuales</option>
                     </select>
                     <button class="btn-primary" id="btnHistProdLimpiar" style="background-color:#f0f0f0; color:#333; padding:8px;"><i class="fa-solid fa-eraser"></i></button>
                 </div>
@@ -409,6 +415,7 @@
     </div>
 
     <!-- Incluir JS de productos (Lógica en productos.js) -->
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/productos.js"></script>
 </body>

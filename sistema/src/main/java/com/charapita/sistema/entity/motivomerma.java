@@ -16,6 +16,8 @@ public class motivomerma {
     private int idmotivo;
     @Column(name = "descripcion")
     private String descripcion;
+    @Column(name = "estado")
+    private boolean estado = true;
     public int getIdmotivo() {
         return idmotivo;
     }
@@ -27,6 +29,12 @@ public class motivomerma {
     }
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
+    }
+    public boolean isEstado() {
+        return estado;
+    }
+    public void setEstado(boolean estado) {
+        this.estado = estado;
     }
     @Override
     public String toString() {

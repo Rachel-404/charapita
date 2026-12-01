@@ -47,11 +47,6 @@ public class inventarioserviceImpl implements IinventarioService {
     }
 
     @Override
-    public void desactivar(Integer id) {
-        inventarioRepository.deleteById(id);
-    }
-
-    @Override
     @Transactional
     public AuditoriaInventario ajustarStock(
             Integer idInventario,
@@ -69,7 +64,7 @@ public class inventarioserviceImpl implements IinventarioService {
             throw new IllegalArgumentException("La cantidad del ajuste debe ser mayor a cero.");
         }
 
-        inventario inv = inventarioRepository.findById(idInventario)
+        inventario inv = inventarioRepository.findByIdForUpdate(idInventario)
                 .orElseThrow(() -> new IllegalArgumentException("Inventario no encontrado con ID: " + idInventario));
         usuario user = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado con ID: " + idUsuario));
@@ -78,15 +73,16 @@ public class inventarioserviceImpl implements IinventarioService {
         int stockNuevo;
 
         if (tipoAjuste == TipoAjuste.INCREMENTO) {
-            inventarioRepository.reponerStockAtomico(inv.getProducto().getIdproducto(), cantidad);
             stockNuevo = stockAnterior + cantidad;
         } else {
-            int filas = inventarioRepository.descontarStockAtomico(inv.getProducto().getIdproducto(), cantidad);
-            if (filas == 0) {
+            if (stockAnterior < cantidad) {
                 throw new IllegalStateException("Stock insuficiente para realizar el decremento.");
             }
             stockNuevo = stockAnterior - cantidad;
         }
+
+        inv.setStockactual(stockNuevo);
+        inventarioRepository.save(inv);
 
         AuditoriaInventario auditoria = new AuditoriaInventario();
         auditoria.setInventario(inv);
