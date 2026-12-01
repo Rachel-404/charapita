@@ -3,6 +3,7 @@ package com.charapita.sistema.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,8 @@ import com.charapita.sistema.service.IPedidoService;
 
 @Service
 public class PedidoServiceImpl implements IPedidoService {
+
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
 
     private final PedidoRepository pedidoRepository;
     private final productoRepository productoRepository;
@@ -68,7 +71,7 @@ public class PedidoServiceImpl implements IPedidoService {
             throw new IllegalArgumentException("El pedido debe incluir al menos un producto.");
         }
 
-        pedido.setFecha(LocalDateTime.now());
+        pedido.setFecha(LocalDateTime.now(ZONA_LIMA));
         pedido.setEstado(EstadoPedido.PENDIENTE);
         if (pedido.getTipoEntrega() == null || pedido.getTipoEntrega().isBlank()) {
             pedido.setTipoEntrega("RECOJO");

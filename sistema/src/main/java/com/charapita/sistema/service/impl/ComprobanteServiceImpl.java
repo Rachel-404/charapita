@@ -3,6 +3,7 @@ package com.charapita.sistema.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -37,6 +38,7 @@ import jakarta.mail.internet.MimeMessage;
 @Service
 public class ComprobanteServiceImpl implements IComprobanteService {
 
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
     private static final BigDecimal LIMITE_BOLETA_SIN_DNI = new BigDecimal("700.00");
     private static final BigDecimal DIVISOR_IGV = new BigDecimal("1.18");
 
@@ -164,7 +166,7 @@ public class ComprobanteServiceImpl implements IComprobanteService {
         comprobante.setSubtotal(subtotal);
         comprobante.setIgv(igv);
         comprobante.setTotal(total);
-        comprobante.setFechaEmision(LocalDateTime.now());
+        comprobante.setFechaEmision(LocalDateTime.now(ZONA_LIMA));
 
         return comprobanteRepository.save(comprobante);
     }

@@ -73,6 +73,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         try {
+            let abierta = false;
             await window.withLoading(btnAbrir, async () => {
                 const turno = await window.apiFetch("/api/caja/abrir", {
                     method: "POST",
@@ -87,9 +88,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                     "success",
                     false
                 );
+                abierta = true;
+            }, "Abriendo...");
+            if (abierta) {
                 form.querySelectorAll("input, select, textarea, button").forEach(el => { el.disabled = true; });
                 btnAbrir.innerHTML = '<i class="fa-solid fa-check"></i> Caja Abierta';
-            }, "Abriendo...");
+            }
         } catch (err) {
             mostrarAlerta(err.message || "Error al abrir la caja.", "error", false);
         }

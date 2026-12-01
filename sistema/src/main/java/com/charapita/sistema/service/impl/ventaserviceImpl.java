@@ -3,6 +3,7 @@ package com.charapita.sistema.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,6 +55,7 @@ import com.charapita.sistema.service.Iventaservice;
 
 @Service
 public class ventaserviceImpl implements Iventaservice {
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
     private static final DateTimeFormatter FECHA_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter TICKET_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
     private static final AtomicLong TICKET_SEQ = new AtomicLong(0);
@@ -318,7 +320,7 @@ public class ventaserviceImpl implements Iventaservice {
         venta nuevaVenta = new venta();
         nuevaVenta.setNro_pedido(nroPedido);
         nuevaVenta.setDireccion(cabecera.getDireccion());
-        nuevaVenta.setFecha(LocalDateTime.now().format(FECHA_FMT));
+        nuevaVenta.setFecha(LocalDateTime.now(ZONA_LIMA).format(FECHA_FMT));
         nuevaVenta.setCliente(cli);
         nuevaVenta.setUsuario(user);
         nuevaVenta.setTipocomprobante(tipoComp);
@@ -465,7 +467,7 @@ public class ventaserviceImpl implements Iventaservice {
         for (int intento = 0; intento < 10; intento++) {
             String seq = Long.toString(TICKET_SEQ.incrementAndGet() % 1296, 36).toUpperCase();
             String rnd = UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
-            String candidato = "TKT-" + LocalDateTime.now().format(TICKET_FMT) + "-" + seq + rnd;
+            String candidato = "TKT-" + LocalDateTime.now(ZONA_LIMA).format(TICKET_FMT) + "-" + seq + rnd;
             if (!ventaRepository.existeNroPedido(candidato)) {
                 return candidato;
             }
@@ -503,7 +505,13 @@ public class ventaserviceImpl implements Iventaservice {
             String nroPedido,
             Pageable pageable) {
         String fInicio = (fechaInicio != null && !fechaInicio.trim().isEmpty()) ? fechaInicio.trim() : null;
+        if (fInicio != null && fInicio.length() == 10) {
+            fInicio = fInicio + " 00:00:00";
+        }
         String fFin = (fechaFin != null && !fechaFin.trim().isEmpty()) ? fechaFin.trim() : null;
+        if (fFin != null && fFin.length() == 10) {
+            fFin = fFin + " 23:59:59";
+        }
         String nro = (nroPedido != null && !nroPedido.trim().isEmpty()) ? nroPedido.trim() : null;
 
         String serieBusq = null;

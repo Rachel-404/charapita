@@ -520,18 +520,18 @@
                 </div>
 
                 <button class="btn-confirmar" id="btnConfirmarVenta" disabled>
-                    CONFIRMAR VENTA <i class="fa-solid fa-arrow-right"></i>
+                    CONFIRMAR PEDIDO <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
         </div>
     </div>
 
 
-    <!-- PANTALLA 2: Overlay Checkout / Emisión de Comprobante -->
+    <!-- PANTALLA 2: Overlay Confirmación de Pedido -->
     <div class="checkout-overlay" id="checkoutOverlay">
         <div class="checkout-modal">
             <div class="checkout-header">
-                <h2><i class="fa-solid fa-file-invoice"></i> Emisión de Comprobante</h2>
+                <h2><i class="fa-solid fa-clipboard-check"></i> Confirmación de Pedido</h2>
                 <button class="close-btn" id="btnCerrarCheckout"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
@@ -630,11 +630,11 @@
 
                         <div class="form-group">
                             <label>Observaciones (Opcional)</label>
-                            <textarea id="observacionVenta" rows="2" placeholder="Notas adicionales para el comprobante..."></textarea>
+                            <textarea id="observacionVenta" rows="2" placeholder="Notas adicionales para el pedido..."></textarea>
                         </div>
                         
                         <div class="form-group" style="margin-top: auto;">
-                            <label>Vendedor / Cajero</label>
+                            <label>Responsable del Pedido</label>
                             <input type="text" id="chkNombreVendedor" readonly style="background: transparent; border: none; padding: 0; font-weight: 600; color: #555;">
                         </div>
                     </div>
@@ -643,7 +643,7 @@
 
             <div class="checkout-footer">
                 <button class="btn-cancel" id="btnCancelarCheckout">Cancelar</button>
-                <button class="btn-generate" id="btnGenerarComprobante"><i class="fa-solid fa-print"></i> Generar Comprobante</button>
+                <button class="btn-generate" id="btnGenerarComprobante"><i class="fa-solid fa-check-double"></i> Registrar Pedido</button>
             </div>
         </div>
     </div>

@@ -45,6 +45,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (isModalMode) {
         document.querySelector(".crud-container").style.display = "none";
         clienteModal.style.display = "flex";
+        clienteModal.style.background = "transparent";
         btnCloseModal.style.display = "none";
         btnCancelModal.style.display = "none";
     }
@@ -367,11 +368,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     function mostrarAlerta(mensaje, tipo) {
-        alertContainer.innerHTML = `
+        const target = (isModalMode && document.getElementById("modalAlertContainer"))
+            ? document.getElementById("modalAlertContainer")
+            : alertContainer;
+        if (!target) return;
+        target.innerHTML = `
             <div class="alert-${tipo === "success" ? "success" : "danger"}" style="padding:12px 16px; border-radius:6px; background:${tipo === "success" ? "#e8f5e9" : "#ffebee"}; color:${tipo === "success" ? "#2e7d32" : "#c62828"};">
                 ${window.escHtml(mensaje)}
             </div>
         `;
-        setTimeout(() => { alertContainer.innerHTML = ""; }, 3500);
+        setTimeout(() => { target.innerHTML = ""; }, 3500);
     }
 });

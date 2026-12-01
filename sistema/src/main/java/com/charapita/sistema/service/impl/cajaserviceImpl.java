@@ -3,6 +3,7 @@ package com.charapita.sistema.service.impl;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -32,6 +33,7 @@ import com.charapita.sistema.service.IcajaService;
 
 @Service
 public class cajaserviceImpl implements IcajaService {
+    private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
     private static final DateTimeFormatter FECHA_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final cajaRepository cajaRepository;
@@ -126,7 +128,7 @@ public class cajaserviceImpl implements IcajaService {
         movimientocaja nuevoMovimiento = new movimientocaja();
         nuevoMovimiento.setCaja(cajaEntity);
         nuevoMovimiento.setUsuario(user);
-        nuevoMovimiento.setFh_apertura(LocalDateTime.now());
+        nuevoMovimiento.setFh_apertura(LocalDateTime.now(ZONA_LIMA));
         nuevoMovimiento.setMontoinicial(inicial);
         nuevoMovimiento.setMontoTeorico(inicial);
 
@@ -163,7 +165,7 @@ public class cajaserviceImpl implements IcajaService {
         mov.setMontoTeorico(montoTeorico);
         mov.setMontofinal(montoReal);
         mov.setDiferencia(diferencia);
-        mov.setFh_cierre(LocalDateTime.now());
+        mov.setFh_cierre(LocalDateTime.now(ZONA_LIMA));
         movimientocaja cerrado = movimientocajaRepository.save(mov);
 
         Map<String, Object> out = new LinkedHashMap<>();
