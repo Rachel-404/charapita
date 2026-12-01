@@ -75,10 +75,13 @@ document.addEventListener("DOMContentLoaded", async () => {
                 digitales.forEach(tx => {
                     const monto = parseFloat(tx.monto || 0);
                     const hora = tx.fecha ? new Date(tx.fecha).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) : "-";
+                    const opBadge = tx.codigoOperacion
+                        ? `<span style="font-size:0.78rem;font-weight:600;color:#1565c0;margin-left:6px;">(Op: ${window.escHtml(tx.codigoOperacion)})</span>`
+                        : "";
                     html += `
                         <div style="display: flex; flex-direction: column; border-bottom: 1px dashed #ccc; padding: 8px 0; font-size: 0.9rem;">
                             <div style="display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px;">
-                                <span>${window.escHtml(tx.metodo)}</span>
+                                <span>${window.escHtml(tx.metodo)}${opBadge}</span>
                                 <span>S/ ${monto.toFixed(2)}</span>
                             </div>
                             <div style="display: flex; justify-content: space-between; color: #666; font-size: 0.85rem;">

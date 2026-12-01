@@ -28,6 +28,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     let clientesData = [];
     let paginaActual = 1;
 
+    let currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    if (!currentUser.rol) {
+        try {
+            const me = await window.apiFetch("/api/usuarios/me");
+            currentUser = {
+                idusuario: me.idusuario,
+                rol: (me?.rol?.nombre || "").trim().toUpperCase()
+            };
+        } catch (e) {}
+    }
+    const rolActual = String(currentUser.rol || "").toUpperCase();
+    const puedeVerHistorialCliente = rolActual === "ADMINISTRADOR";
+
     const isModalMode = window.location.search.includes("modal=true");
     if (isModalMode) {
         document.querySelector(".crud-container").style.display = "none";
@@ -45,7 +58,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         selectTipoCliente.innerHTML = '<option value="">Seleccione tipo...</option>';
         try {
             tiposCliente = await window.apiFetch("/api/tipoclientes");
-            (tiposCliente || []).forEach(t => {
+            (tiposCliente || []).filter(t => t.estado !== false).forEach(t => {
                 const opt = document.createElement("option");
                 opt.value = t.idtipocliente;
                 opt.textContent = t.nombre;
@@ -90,6 +103,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const toggleIcon = activo ? "fa-ban" : "fa-circle-check";
                 const toggleColor = activo ? "#e65100" : "#2e7d32";
                 const toggleTitle = activo ? "Desactivar cliente" : "Activar cliente";
+                const ultimaCompraTxt = c.ultimaCompra
+                    ? new Date(String(c.ultimaCompra).replace(" ", "T")).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" })
+                    : "Sin compras";
+                const totalConsumidoTxt = `S/ ${parseFloat(c.totalConsumido || 0).toFixed(2)}`;
 
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
@@ -97,11 +114,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <td>${window.escHtml(nombreCompletoCliente(c))}</td>
                     <td>${window.escHtml(c.telefono || "-")}</td>
                     <td>${window.escHtml(c.correo || "-")}</td>
-                    <td>-</td>
-                    <td class="total-consumido">-</td>
+                    <td>${window.escHtml(ultimaCompraTxt)}</td>
+                    <td class="total-consumido"><strong>${totalConsumidoTxt}</strong></td>
                     <td>${badgeHtml}</td>
                     <td style="text-align: center; white-space: nowrap;">
-                        <button class="btn-icon btn-history" onclick="verHistorialCliente(${c.idcliente})" title="Ver Historial"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                        ${puedeVerHistorialCliente ? `<button class="btn-icon btn-history" onclick="verHistorialCliente(${c.idcliente})" title="Ver Historial"><i class="fa-solid fa-clock-rotate-left"></i></button>` : ""}
                         <button class="btn-icon" onclick="editarCliente(${c.idcliente})" title="Editar datos básicos"><i class="fa-solid fa-pen-to-square"></i></button>
                         <button class="btn-icon" onclick="toggleEstadoCliente(${c.idcliente})" title="${toggleTitle}" style="color:${toggleColor};"><i class="fa-solid ${toggleIcon}"></i></button>
                     </td>
@@ -118,6 +135,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    function validarRucSunat(ruc) {
+        if (!/^(10|15|17|20)\d{9}$/.test(ruc)) return false;
+        const factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+        let suma = 0;
+        for (let i = 0; i < 10; i++) suma += Number(ruc[i]) * factores[i];
+        const comp = 11 - (suma % 11);
+        const dig = comp === 10 ? 0 : (comp === 11 ? 1 : comp);
+        return dig === Number(ruc[10]);
+    }
+
     function abrirModalCliente(cliente = null) {
         clienteForm.reset();
         document.getElementById("idcliente").value = "";
@@ -127,7 +154,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.getElementById("idcliente").value = cliente.idcliente;
             selectTipoCliente.value = cliente.tipocliente?.idtipocliente || "";
             inputNroDocumento.value = cliente.nro_documento || "";
-            document.getElementById("nombre").value = cliente.nombre || "";
+            document.getElementById("nombre").value = cliente.nombre || cliente.razonsocial || "";
             document.getElementById("apellido").value = cliente.apellido || "";
             document.getElementById("telefono").value = cliente.telefono || "";
             document.getElementById("correo").value = cliente.correo || "";
@@ -156,24 +183,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         const telefono = document.getElementById("telefono").value.trim();
         const correo = document.getElementById("correo").value.trim();
 
+        if (!nombre) {
+            throw new Error("El nombre o razón social es obligatorio.");
+        }
+        if (telefono && !/^\+?\d{7,15}$/.test(telefono.replace(/[\s-]+/g, ""))) {
+            throw new Error("El teléfono debe contener entre 7 y 15 dígitos.");
+        }
+        if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+            throw new Error("Ingrese un correo electrónico válido.");
+        }
+        const razonsocial = `${nombre} ${apellido}`.trim();
+
         await window.withLoading(submitBtn, async () => {
             if (id) {
                 await window.apiFetch(`/api/clientes/${id}`, {
                     method: "PUT",
-                    body: { nombre, apellido, telefono, correo }
+                    body: { nombre, apellido, razonsocial, telefono, correo }
                 });
                 mostrarAlerta("Datos básicos del cliente actualizados.", "success");
             } else {
                 const doc = inputNroDocumento.value.trim();
                 const idTipo = parseInt(selectTipoCliente.value, 10);
                 if (!idTipo) throw new Error("Seleccione un tipo de cliente.");
+                const tipoTxt = (selectTipoCliente.options[selectTipoCliente.selectedIndex]?.text || "").toUpperCase();
+                if (tipoTxt.includes("JURID") || tipoTxt.includes("EMPRESA") || tipoTxt.includes("RUC")) {
+                    if (!validarRucSunat(doc)) throw new Error("Para persona jurídica/empresa ingrese un RUC SUNAT válido (11 dígitos).");
+                } else if (doc.length === 11) {
+                    if (!validarRucSunat(doc)) throw new Error("El RUC ingresado no supera la validación SUNAT.");
+                } else if (!/^\d{8}$/.test(doc) || doc === "00000000") {
+                    throw new Error("Ingrese un DNI válido (8 dígitos) o un RUC válido (11 dígitos).");
+                }
+
                 const nuevo = await window.apiFetch("/api/clientes", {
                     method: "POST",
                     body: {
                         nro_documento: doc,
                         nombre,
                         apellido,
-                        razonsocial: `${nombre} ${apellido}`.trim(),
+                        razonsocial,
                         telefono,
                         correo,
                         estado: true,

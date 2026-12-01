@@ -10,10 +10,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <!-- SheetJS for Excel export -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <!-- PDF Generation Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- SweetAlert2 -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .crud-container { padding: 20px; max-width: 1300px; margin: 0 auto; }
         .crud-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
@@ -77,6 +73,18 @@
         .history-client-info { background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #c62828; }
         .history-client-info h4 { margin: 0 0 5px 0; color: #333; }
         .history-client-info p { margin: 0; color: #666; font-size: 0.9rem; }
+        @media (max-width: 900px) {
+            .crud-container { padding: 12px; }
+            .crud-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .filter-section { flex-direction: column; align-items: stretch; min-width: 0; width: 100%; }
+            .search-box { max-width: none; width: 100%; }
+            .buttons-section { flex-wrap: wrap; width: 100%; }
+            .buttons-section button { flex: 1 1 auto; justify-content: center; }
+            .modal-content { width: 95%; padding: 16px; }
+            .modal-body-grid { grid-template-columns: 1fr; }
+            .form-group-full { grid-column: span 1; }
+        }
     </style>
 </head>
 <body class="iframe-body">
@@ -244,75 +252,8 @@
         </div>
     </div>
 
-    <!-- Modal Enviar a WhatsApp -->
-    <div id="waModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:3000; justify-content:center; align-items:center;">
-        <div style="background:white; padding:25px; border-radius:8px; width:320px; text-align:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-            <h3 style="margin-top:0; color:#25D366; font-size:1.3rem;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</h3>
-            <p style="font-size:0.9rem; color:#555;">El PDF se descargó. Ingresa el número para abrir el chat y enviárselo.</p>
-            <input type="text" id="waTelefono" placeholder="Número (ej. 999888777)" style="width:100%; margin:15px 0; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:1rem; text-align:center;">
-            <div style="display:flex; justify-content:center; gap:10px;">
-                <button id="btnWaCerrar" class="btn-cancel" style="flex:1;">Cerrar</button>
-                <button id="btnWaEnviar" style="background:#25D366; color:white; border:none; border-radius:4px; padding:10px; cursor:pointer; font-weight:bold; flex:1;">Abrir Chat</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONTENEDOR OCULTO PARA EL TICKET TÉRMICO -->
-    <div style="display: none;">
-        <div id="ticketContainer" style="width: 300px; padding: 10px; font-family: monospace; color: #000; font-size: 12px; background: white; margin: 0; line-height: 1.2;">
-            <div style="text-align: center; margin-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 14px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
-                <p style="margin: 2px 0;">JR. TAHUANTINSUYO 500</p>
-                <p style="margin: 2px 0;">TARAPOTO - SAN MARTÍN</p>
-                <p style="margin: 2px 0; font-weight: bold;">RUC: 20000000000</p>
-                <br>
-                <h4 style="margin: 0; font-size: 14px; text-transform: uppercase;" id="tkTipoComprobante">BOLETA ELECTRÓNICA</h4>
-                <p style="margin: 2px 0; font-weight: bold; font-size: 14px;" id="tkCorrelativo">B001 - 00000001</p>
-            </div>
-            
-            <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 5px 0; margin-bottom: 5px;">
-                <table style="width: 100%; font-size: 11px;">
-                    <tr><td style="width: 90px;">Fecha Emisión</td><td>: <span id="tkFecha"></span></td></tr>
-                    <tr><td>Señor(es)</td><td>: <span id="tkClienteNombre"></span></td></tr>
-                    <tr><td>RUC/DNI</td><td>: <span id="tkClienteDoc"></span></td></tr>
-                    <tr><td>Cajero</td><td>: <span id="tkCajero"></span></td></tr>
-                </table>
-            </div>
-
-            <table style="width: 100%; font-size: 11px; margin-bottom: 5px;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #000;">
-                        <th style="text-align: left; padding: 2px 0;">CANT</th>
-                        <th style="text-align: left; padding: 2px 0;">DESCRIPCIÓN</th>
-                        <th style="text-align: right; padding: 2px 0;">TOTAL</th>
-                    </tr>
-                </thead>
-                <tbody id="tkProductos">
-                </tbody>
-            </table>
-
-            <div style="border-top: 1px dashed #000; padding-top: 5px; margin-bottom: 5px;">
-                <table style="width: 100%; font-size: 11px;">
-                    <tr><td style="text-align: right;">OP. GRAVADA : </td><td style="text-align: right; width: 60px;">S/ <span id="tkSubtotal">0.00</span></td></tr>
-                    <tr><td style="text-align: right;">DESCUENTO : </td><td style="text-align: right;">S/ <span id="tkDescuento">0.00</span></td></tr>
-                    <tr><td style="text-align: right;">IGV (18%) : </td><td style="text-align: right;">S/ <span id="tkIgv">0.00</span></td></tr>
-                    <tr>
-                        <td style="text-align: right; font-weight: bold; font-size: 13px;">TOTAL A PAGAR : </td>
-                        <td style="text-align: right; font-weight: bold; font-size: 13px;">S/ <span id="tkTotal">0.00</span></td>
-                    </tr>
-                </table>
-            </div>
-
-            <div style="text-align: center; font-size: 11px; margin-top: 10px;">
-                <p style="margin: 2px 0; font-weight: bold;">MEDIO PAGO: <span id="tkMedioPago"></span></p>
-                <p style="margin: 2px 0;">SON: <span id="tkTotalLetras"></span></p>
-                <br>
-                <p style="margin: 2px 0;">¡Gracias por su preferencia!</p>
-            </div>
-        </div>
-    </div>
-
     <!-- Script de lógica -->
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/clientes.js"></script>
 </body>

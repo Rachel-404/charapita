@@ -18,16 +18,6 @@ public class movimientocajaserviceImpl implements ImovimientocajaService{
     }
 
     @Override
-    public com.charapita.sistema.entity.movimientocaja guardar(com.charapita.sistema.entity.movimientocaja movimientocaja) {
-        return movimientocajaRepository.save(movimientocaja);
-    }
-
-    @Override
-    public void desactivar(Integer id) {
-        movimientocajaRepository.deleteById(id);
-    }
-
-    @Override
     public java.util.Optional<com.charapita.sistema.entity.movimientocaja> buscarPorId(Integer id) {
         return movimientocajaRepository.findById(id);
     }

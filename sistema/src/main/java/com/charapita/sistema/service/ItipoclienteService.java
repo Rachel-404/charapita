@@ -9,5 +9,6 @@ public interface ItipoclienteService {
     List<tipocliente> listarTodos();
     Optional<tipocliente> buscarPorId(Integer id);
     tipocliente guardar(tipocliente tipocliente);
-    void desactivar(Integer id);
+    tipocliente actualizar(Integer id, tipocliente datos);
+    tipocliente cambiarEstado(Integer id, boolean activo);
 }

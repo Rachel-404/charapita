@@ -152,28 +152,11 @@
             <form id="cerrarCajaForm" autocomplete="off" style="display: none;">
                 <div class="section-title"><i class="fa-solid fa-file-invoice-dollar"></i> Datos de cierre</div>
 
-                <div class="grid-2-cols">
-                    <div class="form-group">
-                        <label for="montofinal">Monto Final Contado (S/) <span class="required">*</span></label>
-                        <div class="input-icon-wrap">
-                            <i class="fa-solid fa-coins"></i>
-                            <input type="text" id="montofinal" name="montofinal" required placeholder="0.00" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="observacionCierre">Observación de Cierre</label>
-                        <textarea id="observacionCierre" name="observacionCierre" rows="2" placeholder="Ej. Se reportaron 2 anulaciones..."></textarea>
-                    </div>
-                </div>
-
-                <hr class="divider">
-                <div class="section-title"><i class="fa-solid fa-shield-halved"></i> Verificación de identidad</div>
-
                 <div class="form-group" style="max-width: 400px;">
-                    <label for="contrasena">Contraseña del Usuario <span class="required">*</span></label>
+                    <label for="montofinal">Monto Final Contado (S/) <span class="required">*</span></label>
                     <div class="input-icon-wrap">
-                        <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="contrasena" name="contrasena" placeholder="Ingrese su contraseña actual">
+                        <i class="fa-solid fa-coins"></i>
+                        <input type="text" id="montofinal" name="montofinal" required placeholder="0.00" oninput="this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1')">
                     </div>
                 </div>
 
@@ -196,7 +179,7 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/cerrar-caja.js"></script>
     

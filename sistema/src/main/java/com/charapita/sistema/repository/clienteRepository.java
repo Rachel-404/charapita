@@ -18,6 +18,7 @@ public interface clienteRepository extends JpaRepository<cliente, Integer> {
            "LOWER(COALESCE(c.nroDocumento, '')) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
            "LOWER(COALESCE(c.nombre, '')) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
            "LOWER(COALESCE(c.apellido, '')) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
-           "LOWER(COALESCE(c.razonsocial, '')) LIKE LOWER(CONCAT('%', :q, '%'))")
+           "LOWER(COALESCE(c.razonsocial, '')) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
+           "LOWER(COALESCE(c.correo, '')) LIKE LOWER(CONCAT('%', :q, '%'))")
     List<cliente> buscarPorTermino(@Param("q") String q);
 }

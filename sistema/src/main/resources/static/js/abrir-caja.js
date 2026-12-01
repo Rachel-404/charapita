@@ -31,9 +31,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         const select = document.getElementById("idcaja");
         select.innerHTML = '<option value="">Seleccione una caja...</option>';
         try {
-            const cajas = await window.apiFetch("/api/caja");
+            const cajas = await window.apiFetch("/api/caja/disponibilidad");
             (cajas || []).filter(c => c.estado !== false).forEach(c => {
-                select.innerHTML += `<option value="${c.idcaja}">${window.escHtml(c.nombre)}</option>`;
+                const ocupada = c.ocupada === true;
+                const etiqueta = ocupada
+                    ? `${c.nombre} (Abierta por ${c.usuarioOcupante || "otro usuario"})`
+                    : c.nombre;
+                select.innerHTML += `<option value="${c.idcaja}" ${ocupada ? "disabled" : ""}>${window.escHtml(etiqueta)}</option>`;
             });
         } catch (err) {
             mostrarAlerta(err.message || "Error al cargar las cajas.", "error", false);

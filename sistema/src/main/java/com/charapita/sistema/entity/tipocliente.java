@@ -16,6 +16,8 @@ public class tipocliente {
     private int idtipocliente;
     @Column(name = "nombre")
     private String nombre;
+    @Column(name = "estado")
+    private boolean estado = true;
     public int getIdtipocliente() {
         return idtipocliente;
     }
@@ -27,6 +29,12 @@ public class tipocliente {
     }
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+    public boolean isEstado() {
+        return estado;
+    }
+    public void setEstado(boolean estado) {
+        this.estado = estado;
     }
     @Override
     public String toString() {
