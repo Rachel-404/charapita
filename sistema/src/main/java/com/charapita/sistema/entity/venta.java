@@ -1,5 +1,7 @@
 package com.charapita.sistema.entity;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,7 +20,7 @@ public class venta {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "idventa")
     private int idventa;
-    @Column(name="nro_pedido")
+    @Column(name = "nro_pedido", unique = true, length = 50)
     private String nro_pedido;
     @Column(name="direccion")
     private String direccion;
@@ -31,6 +33,16 @@ public class venta {
     private EstadoVenta estadoVenta = EstadoVenta.EN_PROCESO;
     @Column(name = "motivo_anulacion", length = 255)
     private String motivoAnulacion;
+
+    @ManyToOne
+    @JoinColumn(name = "id_descuento", referencedColumnName = "iddescuento")
+    private Descuento descuento;
+
+    @Column(name = "monto_descuento", nullable = false, precision = 10, scale = 2)
+    private BigDecimal montoDescuento = BigDecimal.ZERO;
+
+    @Column(name = "total_neto", nullable = false, precision = 10, scale = 2)
+    private BigDecimal totalNeto = BigDecimal.ZERO;
     
     @ManyToOne
     @JoinColumn(name="idcliente", referencedColumnName="idcliente")
@@ -102,6 +114,30 @@ public class venta {
 
     public void setMotivoAnulacion(String motivoAnulacion) {
         this.motivoAnulacion = motivoAnulacion;
+    }
+
+    public Descuento getDescuento() {
+        return descuento;
+    }
+
+    public void setDescuento(Descuento descuento) {
+        this.descuento = descuento;
+    }
+
+    public BigDecimal getMontoDescuento() {
+        return montoDescuento;
+    }
+
+    public void setMontoDescuento(BigDecimal montoDescuento) {
+        this.montoDescuento = montoDescuento;
+    }
+
+    public BigDecimal getTotalNeto() {
+        return totalNeto;
+    }
+
+    public void setTotalNeto(BigDecimal totalNeto) {
+        this.totalNeto = totalNeto;
     }
 
     public cliente getCliente() {

@@ -9,5 +9,6 @@ public interface ImetodopagoService {
     List<metodopago> listarTodos();
     Optional<metodopago> buscarPorId(Integer id);
     metodopago guardar(metodopago metodopago);
-    void desactivar(Integer id);
+    metodopago actualizar(Integer id, metodopago datos);
+    metodopago cambiarEstado(Integer id, boolean activo);
 }

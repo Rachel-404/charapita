@@ -31,6 +31,9 @@ public class VentaPago {
     @Column(name = "monto", nullable = false, precision = 10, scale = 2)
     private BigDecimal monto;
 
+    @Column(name = "codigo_operacion", length = 100)
+    private String codigoOperacion;
+
     public VentaPago() {}
 
     public Integer getIdVentaPago() {
@@ -63,5 +66,13 @@ public class VentaPago {
 
     public void setMonto(BigDecimal monto) {
         this.monto = monto;
+    }
+
+    public String getCodigoOperacion() {
+        return codigoOperacion;
+    }
+
+    public void setCodigoOperacion(String codigoOperacion) {
+        this.codigoOperacion = codigoOperacion;
     }
 }

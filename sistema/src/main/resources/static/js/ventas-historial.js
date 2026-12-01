@@ -9,7 +9,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let paginaVentas = 0;
     let totalPaginasVentas = 1;
-    let paginaPedidos = 1;
 
     const tabHoy = document.getElementById("tabHoy");
     const tabTodas = document.getElementById("tabTodas");
@@ -18,19 +17,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const valTotalHoy = document.getElementById("valTotalHoy");
     let isTabHoy = true;
 
-    const pedidosTable = document.querySelector("#pedidosTable tbody");
-    const searchPedidoInput = document.getElementById("searchPedidoInput");
-    const fechaInicioPedido = document.getElementById("fechaInicioPedido");
-    const fechaFinPedido = document.getElementById("fechaFinPedido");
-    const filterEstadoPedido = document.getElementById("filterEstadoPedido");
-    const btnLimpiarPedidos = document.getElementById("btnLimpiarPedidos");
-    const btnExportExcelPedidos = document.getElementById("btnExportExcelPedidos");
-
     const detallesModalOverlay = document.getElementById("detallesModalOverlay");
     const btnCerrarDetalles = document.getElementById("btnCerrarDetalles");
-    const waModalOverlay = document.getElementById("waModalOverlay");
-    const btnWaCerrar = document.getElementById("btnWaCerrar");
-    const btnWaEnviar = document.getElementById("btnWaEnviar");
 
     const anularVentaModal = document.getElementById("anularVentaModal");
     const btnCerrarAnularModal = document.getElementById("btnCerrarAnularModal");
@@ -49,21 +37,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     const puedeAnular = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
 
     let ventasCargadas = [];
-    let allPedidos = [];
 
-    window.switchMainTab = (tab) => {
-        document.querySelectorAll(".main-tab-button").forEach(b => b.classList.remove("active"));
-        if (tab === "VENTAS") {
-            document.getElementById("mainTabVentas").classList.add("active");
-            document.getElementById("sectionVentas").style.display = "block";
-            document.getElementById("sectionPedidos").style.display = "none";
-        } else {
-            document.getElementById("mainTabPedidos").classList.add("active");
-            document.getElementById("sectionVentas").style.display = "none";
-            document.getElementById("sectionPedidos").style.display = "block";
-            cargarPedidos();
-        }
-    };
+    function obtenerFechaLima() {
+        return new Intl.DateTimeFormat("en-CA", {
+            timeZone: "America/Lima",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit"
+        }).format(new Date());
+    }
+
+    const hoyInicial = obtenerFechaLima();
+    if (fechaInicio) fechaInicio.value = hoyInicial;
+    if (fechaFin) fechaFin.value = hoyInicial;
 
     async function cargarVentas(resetPage = true) {
         if (resetPage === true) paginaVentas = 0;
@@ -73,44 +59,27 @@ document.addEventListener("DOMContentLoaded", async () => {
         params.set("size", "8");
         params.set("sort", "fecha,desc");
 
-        if (isTabHoy) {
-            const hoyIso = new Date().toISOString().split("T")[0];
-            params.set("fechaInicio", hoyIso + " 00:00:00");
-            params.set("fechaFin", hoyIso + " 23:59:59");
-        } else {
-            const q = (searchInput.value || "").trim();
-            const est = filterEstadoVenta ? filterEstadoVenta.value : "";
-            if (q) params.set("nroPedido", q);
-            if (est) {
-                const mapEst = est === "true" ? "COMPLETADA" : (est === "false" ? "ANULADA" : est);
-                params.set("estado", mapEst);
-            }
-            if (fechaInicio.value) params.set("fechaInicio", fechaInicio.value + " 00:00:00");
-            if (fechaFin.value) params.set("fechaFin", fechaFin.value + " 23:59:59");
+        const q = (searchInput.value || "").trim();
+        const est = filterEstadoVenta ? filterEstadoVenta.value : "";
+        if (q) params.set("q", q);
+        if (est) {
+            const mapEst = est === "true" ? "COMPLETADA" : (est === "false" ? "ANULADA" : est);
+            params.set("estado", mapEst);
         }
+        if (fechaInicio.value) params.set("fechaInicio", fechaInicio.value + " 00:00:00");
+        if (fechaFin.value) params.set("fechaFin", fechaFin.value + " 23:59:59");
 
         try {
             const pageData = await window.apiFetch(`/api/ventas/historial?${params.toString()}`);
-            ventasCargadas = pageData.content || [];
+            const raw = pageData.content || [];
             totalPaginasVentas = Math.max(1, pageData.totalPages || 1);
 
-            // Enriquecer totales desde detalles si no vienen en la entidad cabecera
-            const enriquecidas = await Promise.all(ventasCargadas.map(async v => {
-                try {
-                    const det = await window.apiFetch(`/api/ventas/${v.idventa}/detalles`);
-                    const total = (det.detalles || []).reduce((acc, d) => acc + parseFloat(d.importe || 0), 0);
-                    const comp = (det.comprobantes || [])[0];
-                    const compStr = comp
-                        ? `${comp.serie}-${String(comp.correlativo).padStart(8, "0")}`
-                        : (v.nro_pedido || `V-${v.idventa}`);
-                    const tipoStr = comp ? comp.tipo : (v.tipocomprobante?.nombre || "Boleta");
-                    const pagosStr = (det.pagos || []).length > 1
-                        ? "MIXTO"
-                        : ((det.pagos || [])[0]?.metodopago?.nombre || v.metodopago?.nombre || "-");
-                    return { ...v, _total: total, _comp: compStr, _tipo: tipoStr, _metodo: pagosStr };
-                } catch (e) {
-                    return { ...v, _total: 0, _comp: v.nro_pedido || `V-${v.idventa}`, _tipo: v.tipocomprobante?.nombre || "-", _metodo: v.metodopago?.nombre || "-" };
-                }
+            const enriquecidas = raw.map(v => ({
+                ...v,
+                _total: parseFloat(v.total ?? v.totalNeto ?? 0),
+                _comp: v.comprobante || v.nro_pedido || `V-${v.idventa}`,
+                _tipo: v.tipoComprobante || v.tipocomprobante?.nombre || "Boleta",
+                _metodo: v.metodoPago || v.metodopago?.nombre || "-"
             }));
 
             ventasCargadas = enriquecidas;
@@ -188,7 +157,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 : "Cliente Ocasional";
             const cliDoc = v.cliente?.nro_documento || "-";
             const metodoStr = pagos.length > 0
-                ? pagos.map(p => `${p.metodopago?.nombre || "Pago"} (S/ ${parseFloat(p.monto || 0).toFixed(2)})`).join(" + ")
+                ? pagos.map(p => `${p.metodopago?.nombre || "Pago"} (S/ ${parseFloat(p.monto || 0).toFixed(2)})${p.codigoOperacion ? ` [Op: ${p.codigoOperacion}]` : ""}`).join(" + ")
                 : (v.metodopago?.nombre || "-");
 
             const motivoHtml = !activa && v.motivoAnulacion
@@ -205,12 +174,118 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const tb = document.getElementById("detallesTableBody");
             tb.innerHTML = "";
-            let total = 0;
+            let bruto = 0;
             detalles.forEach(d => {
-                total += parseFloat(d.importe || 0);
+                bruto += parseFloat(d.importe || 0);
                 tb.innerHTML += `<tr><td>${window.escHtml(d.producto?.nombre || "-")}</td><td>${d.cantidad}</td><td>S/ ${parseFloat(d.precioU || 0).toFixed(2)}</td><td>S/ ${parseFloat(d.importe || 0).toFixed(2)}</td></tr>`;
             });
-            document.getElementById("detallesTotales").innerHTML = `TOTAL: S/ ${total.toFixed(2)}`;
+            const desc = parseFloat(v.montoDescuento || 0);
+            const hasNeto = (parseFloat(v.totalNeto || 0) > 0) || desc > 0;
+            const totalFinal = comp?.total != null
+                ? parseFloat(comp.total)
+                : (hasNeto ? parseFloat(v.totalNeto || 0) : Math.max(0, bruto - desc));
+
+            const descHtml = desc > 0
+                ? `<div style="font-size:0.88rem; color:#d32f2f; margin-bottom:4px;">Descuento aplicado: - S/ ${desc.toFixed(2)}</div>`
+                : "";
+            document.getElementById("detallesTotales").innerHTML = `${descHtml}<div>TOTAL: S/ ${totalFinal.toFixed(2)}</div>`;
+
+            const accionesBox = document.getElementById("detallesComprobanteAcciones");
+            if (accionesBox) {
+                if (comp && comp.idComprobante) {
+                    const correoCli = v.cliente?.correo || "";
+                    accionesBox.style.display = "block";
+                    accionesBox.innerHTML = `
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <button type="button" id="btnDetVerPdf" class="btn-view" style="padding:7px 12px; font-weight:600;">
+                                <i class="fa-solid fa-eye"></i> Ver / Imprimir PDF (A4)
+                            </button>
+                            <button type="button" id="btnDetDescPdf" class="btn-pdf" style="padding:7px 12px; font-weight:600;">
+                                <i class="fa-solid fa-file-pdf"></i> Descargar PDF (A4)
+                            </button>
+                            <button type="button" id="btnDetDescXml" style="background:#2e7d32; color:#fff; border:none; padding:7px 12px; border-radius:4px; cursor:pointer; font-weight:600;">
+                                <i class="fa-solid fa-file-code"></i> Descargar XML UBL 2.1
+                            </button>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="email" id="detCorreoDestino" value="${window.escHtml(correoCli)}" placeholder="correo@cliente.com" style="flex:1; padding:7px 10px; border:1px solid #ccc; border-radius:5px; font-size:0.88rem;">
+                            <button type="button" id="btnDetEnviarCorreo" style="background:#4A3B32; color:#fff; border:none; padding:7px 14px; border-radius:5px; cursor:pointer; font-weight:600;">
+                                <i class="fa-solid fa-envelope"></i> Enviar
+                            </button>
+                        </div>
+                        <div id="detMsgCorreo" style="display:none; margin-top:6px; font-size:0.84rem; font-weight:600;"></div>
+                    `;
+
+                    const descargarBlob = async (url, fallbackName) => {
+                        const res = await fetch(url, { credentials: "include" });
+                        if (!res.ok) {
+                            const errJson = await res.json().catch(() => null);
+                            throw new Error((errJson && errJson.message) || `Error HTTP ${res.status}`);
+                        }
+                        const cd = res.headers.get("Content-Disposition") || "";
+                        const match = cd.match(/filename="([^"]+)"/i);
+                        const fileName = match ? match[1] : fallbackName;
+                        const blob = await res.blob();
+                        const link = document.createElement("a");
+                        link.href = URL.createObjectURL(blob);
+                        link.download = fileName;
+                        document.body.appendChild(link);
+                        link.click();
+                        setTimeout(() => {
+                            URL.revokeObjectURL(link.href);
+                            link.remove();
+                        }, 150);
+                    };
+
+                    const baseName = `${comp.serie}-${String(comp.correlativo).padStart(8, "0")}`;
+                    document.getElementById("btnDetVerPdf").addEventListener("click", () => {
+                        window.open(`/api/comprobantes/${comp.idComprobante}/pdf`, "_blank");
+                    });
+                    document.getElementById("btnDetDescPdf").addEventListener("click", async () => {
+                        try {
+                            await descargarBlob(`/api/comprobantes/${comp.idComprobante}/pdf?download=true`, `${baseName}.pdf`);
+                        } catch (err) {
+                            alert(err.message || "Error al descargar PDF.");
+                        }
+                    });
+                    document.getElementById("btnDetDescXml").addEventListener("click", async () => {
+                        try {
+                            await descargarBlob(`/api/comprobantes/${comp.idComprobante}/xml`, `${baseName}.xml`);
+                        } catch (err) {
+                            alert(err.message || "Error al descargar XML.");
+                        }
+                    });
+                    const btnCorreo = document.getElementById("btnDetEnviarCorreo");
+                    btnCorreo.addEventListener("click", async () => {
+                        const correo = (document.getElementById("detCorreoDestino").value || "").trim();
+                        const msgEl = document.getElementById("detMsgCorreo");
+                        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+                            msgEl.style.color = "#c62828";
+                            msgEl.textContent = "Ingrese un correo electrónico válido.";
+                            msgEl.style.display = "block";
+                            return;
+                        }
+                        try {
+                            await window.withLoading(btnCorreo, async () => {
+                                await window.apiFetch(`/api/comprobantes/${comp.idComprobante}/enviar-correo`, {
+                                    method: "POST",
+                                    body: { correo }
+                                });
+                                msgEl.style.color = "#2e7d32";
+                                msgEl.textContent = `Comprobante enviado correctamente a ${correo}.`;
+                                msgEl.style.display = "block";
+                            }, "Enviando...");
+                        } catch (err) {
+                            msgEl.style.color = "#c62828";
+                            msgEl.textContent = err.message || "No se pudo enviar el correo.";
+                            msgEl.style.display = "block";
+                        }
+                    });
+                } else {
+                    accionesBox.style.display = "none";
+                    accionesBox.innerHTML = "";
+                }
+            }
             detallesModalOverlay.style.display = "flex";
         } catch (err) {
             alert(err.message || "Error al cargar los detalles.");
@@ -267,76 +342,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 
-    async function cargarPedidos() {
-        try {
-            allPedidos = await window.apiFetch("/api/pedidos");
-            filtrarPedidos(true);
-        } catch (err) {
-            pedidosTable.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:#c62828;">${window.escHtml(err.message)}</td></tr>`;
-        }
-    }
-
-    function filtrarPedidos(resetPage = true) {
-        if (resetPage === true) paginaPedidos = 1;
-        const q = (searchPedidoInput.value || "").toLowerCase().trim();
-        const est = filterEstadoPedido.value;
-        const fi = fechaInicioPedido.value ? new Date(fechaInicioPedido.value + "T00:00:00") : null;
-        const ff = fechaFinPedido.value ? new Date(fechaFinPedido.value + "T23:59:59") : null;
-
-        const lista = (allPedidos || []).filter(p => {
-            const cliNom = p.cliente ? (`${p.cliente.nombre || ""} ${p.cliente.apellido || ""}`.trim() || p.cliente.razonsocial || "") : "";
-            if (q && !cliNom.toLowerCase().includes(q) && !String(p.idpedido).includes(q)) return false;
-            if (est && p.estado !== est) return false;
-            const d = p.fecha ? new Date(p.fecha) : null;
-            if (d) {
-                if (fi && d < fi) return false;
-                if (ff && d > ff) return false;
-            }
-            return true;
-        });
-
-        lista.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
-        renderPedidos(lista);
-    }
-
-    function renderPedidos(lista) {
-        pedidosTable.innerHTML = "";
-        if (lista.length === 0) {
-            pedidosTable.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 20px;">No hay pedidos registrados.</td></tr>`;
-            if (typeof window.renderPaginacion === "function") {
-                window.renderPaginacion("pedidosPagination", 1, 1, 0, () => {});
-            }
-            return;
-        }
-        const pag = typeof window.paginarLista === "function"
-            ? window.paginarLista(lista, paginaPedidos, 8)
-            : { items: lista, pagina: 1, totalPaginas: 1, total: lista.length };
-        paginaPedidos = pag.pagina;
-
-        pag.items.forEach(p => {
-            const cliNom = p.cliente ? (`${p.cliente.nombre || ""} ${p.cliente.apellido || ""}`.trim() || p.cliente.razonsocial || "-") : "-";
-            pedidosTable.innerHTML += `
-                <tr>
-                    <td>${p.fecha ? new Date(p.fecha).toLocaleString("es-PE") : "-"}</td>
-                    <td><strong>#${p.idpedido}</strong></td>
-                    <td>${window.escHtml(p.tipoEntrega || "RECOJO")}</td>
-                    <td>${window.escHtml(cliNom)}</td>
-                    <td><strong>S/ ${parseFloat(p.total || 0).toFixed(2)}</strong></td>
-                    <td><span class="badge ${p.estadoPago === 'PAGADO' ? 'badge-efectivo' : 'badge-anulada'}">${window.escHtml(p.estadoPago || "PENDIENTE")}</span></td>
-                    <td>${window.escHtml(p.estado)}</td>
-                    <td><a href="../Pedidos/gestion-pedidos.html" class="btn-icon" title="Ir a Gestión"><i class="fa-solid fa-up-right-from-square"></i></a></td>
-                </tr>
-            `;
-        });
-
-        if (typeof window.renderPaginacion === "function") {
-            window.renderPaginacion("pedidosPagination", pag.pagina, pag.totalPaginas, pag.total, (np) => {
-                paginaPedidos = np;
-                renderPedidos(lista);
-            });
-        }
-    }
-
     tabHoy.addEventListener("click", () => {
         isTabHoy = true;
         tabHoy.classList.add("active");
@@ -345,7 +350,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         tabTodas.classList.remove("active");
         tabTodas.style.background = "white";
         tabTodas.style.color = "#4A3B32";
-        actionBarTodas.style.display = "none";
+        const hoy = obtenerFechaLima();
+        if (fechaInicio) fechaInicio.value = hoy;
+        if (fechaFin) fechaFin.value = hoy;
         rowTotalizador.style.display = "table-footer-group";
         cargarVentas(true);
     });
@@ -358,37 +365,45 @@ document.addEventListener("DOMContentLoaded", async () => {
         tabHoy.classList.remove("active");
         tabHoy.style.background = "white";
         tabHoy.style.color = "#4A3B32";
-        actionBarTodas.style.display = "flex";
+        const hoy = obtenerFechaLima();
+        if (fechaInicio && fechaInicio.value === hoy) fechaInicio.value = "";
+        if (fechaFin && fechaFin.value === hoy) fechaFin.value = "";
         rowTotalizador.style.display = "none";
-        if (btnExportExcel) btnExportExcel.style.display = "inline-flex";
         cargarVentas(true);
     });
 
     const debouncedVentas = typeof window.debounce === "function" ? window.debounce(() => cargarVentas(true), 300) : () => cargarVentas(true);
-    const debouncedPedidos = typeof window.debounce === "function" ? window.debounce(() => filtrarPedidos(true), 300) : () => filtrarPedidos(true);
 
     searchInput.addEventListener("input", debouncedVentas);
     if (filterEstadoVenta) filterEstadoVenta.addEventListener("change", () => cargarVentas(true));
-    fechaInicio.addEventListener("change", () => cargarVentas(true));
-    fechaFin.addEventListener("change", () => cargarVentas(true));
+    const onFechaChange = () => {
+        const hoy = obtenerFechaLima();
+        if (isTabHoy && (fechaInicio.value !== hoy || fechaFin.value !== hoy)) {
+            isTabHoy = false;
+            tabTodas.classList.add("active");
+            tabTodas.style.background = "#4A3B32";
+            tabTodas.style.color = "white";
+            tabHoy.classList.remove("active");
+            tabHoy.style.background = "white";
+            tabHoy.style.color = "#4A3B32";
+            rowTotalizador.style.display = "none";
+        }
+        cargarVentas(true);
+    };
+    fechaInicio.addEventListener("change", onFechaChange);
+    fechaFin.addEventListener("change", onFechaChange);
     btnLimpiar.addEventListener("click", () => {
         searchInput.value = "";
         if (filterEstadoVenta) filterEstadoVenta.value = "";
-        fechaInicio.value = "";
-        fechaFin.value = "";
+        if (isTabHoy) {
+            const hoy = obtenerFechaLima();
+            fechaInicio.value = hoy;
+            fechaFin.value = hoy;
+        } else {
+            fechaInicio.value = "";
+            fechaFin.value = "";
+        }
         cargarVentas(true);
-    });
-
-    searchPedidoInput.addEventListener("input", debouncedPedidos);
-    fechaInicioPedido.addEventListener("change", () => filtrarPedidos(true));
-    fechaFinPedido.addEventListener("change", () => filtrarPedidos(true));
-    filterEstadoPedido.addEventListener("change", () => filtrarPedidos(true));
-    btnLimpiarPedidos.addEventListener("click", () => {
-        searchPedidoInput.value = "";
-        fechaInicioPedido.value = "";
-        fechaFinPedido.value = "";
-        filterEstadoPedido.value = "";
-        filtrarPedidos(true);
     });
 
     if (btnExportExcel) {
@@ -397,22 +412,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             XLSX.writeFile(wb, "Historial_Ventas.xlsx");
         });
     }
-    if (btnExportExcelPedidos) {
-        btnExportExcelPedidos.style.display = "inline-flex";
-        btnExportExcelPedidos.addEventListener("click", () => {
-            const wb = XLSX.utils.table_to_book(document.getElementById("pedidosTable"), { sheet: "Pedidos" });
-            XLSX.writeFile(wb, "Historial_Pedidos.xlsx");
-        });
-    }
 
     btnCerrarDetalles.addEventListener("click", () => { detallesModalOverlay.style.display = "none"; });
-    btnWaCerrar.addEventListener("click", () => { waModalOverlay.style.display = "none"; });
-    btnWaEnviar.addEventListener("click", () => { waModalOverlay.style.display = "none"; });
 
     await cargarVentas(true);
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "pedidos") switchMainTab("PEDIDOS");
     const idv = params.get("idventa");
     if (idv) {
         tabTodas.click();

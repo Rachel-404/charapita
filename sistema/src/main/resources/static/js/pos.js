@@ -6,6 +6,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     let tiposComprobante = [];
     let currentUser = null;
     let cajaActiva = null;
+    let empresaInfo = {
+        ruc: "",
+        razonSocial: "CARNES Y AHUMADOS CHARAPITA S.A.C.",
+        direccion: "",
+        distrito: "",
+        provincia: "",
+        departamento: ""
+    };
 
     let carrito = [];
     let categoriaActiva = "all";
@@ -53,6 +61,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const checkoutValidationError = document.getElementById("checkoutValidationError");
     const checkoutValidationErrorText = document.getElementById("checkoutValidationErrorText");
     const comprobanteAccionesModal = document.getElementById("comprobanteAccionesModal");
+    const vistaPreviaA4Modal = document.getElementById("vistaPreviaA4Modal");
 
     await init();
 
@@ -75,7 +84,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             cargarClientesPOS(),
             cargarMetodosPago(),
             cargarTiposComprobante(),
-            cargarCorrelativos()
+            cargarCorrelativos(),
+            cargarDatosEmpresa()
         ]);
 
         renderProductos();
@@ -85,7 +95,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     async function verificarCajaActiva() {
         try {
-            const res = await fetch(`/api/caja/movimientos/activo/${currentUser.idusuario}`, { credentials: "include" });
+            const res = await fetch(`/api/caja/movimientos/activo/${currentUser.idusuario}?operativo=true`, { credentials: "include" });
             cajaActiva = res.ok ? await res.json() : null;
         } catch (e) {
             cajaActiva = null;
@@ -93,12 +103,43 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.cajaAbiertaGlobal = cajaEstaAbierta();
     }
 
+    async function cargarDatosEmpresa() {
+        try {
+            const data = await window.apiFetch("/api/comprobantes/empresa");
+            if (data) {
+                empresaInfo = data;
+                aplicarDatosEmpresaPlantillas();
+            }
+        } catch (e) {}
+    }
+
+    function aplicarDatosEmpresaPlantillas() {
+        const razon = empresaInfo.razonSocial || "CARNES Y AHUMADOS CHARAPITA S.A.C.";
+        const dir = empresaInfo.direccion || "";
+        const ubigeoTxt = [empresaInfo.distrito, empresaInfo.provincia, empresaInfo.departamento]
+            .filter(Boolean)
+            .join(" - ");
+        const ruc = empresaInfo.ruc || "";
+
+        const setTxt = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
+        setTxt("tkEmpresaRazon", razon);
+        setTxt("tkEmpresaDireccion", dir);
+        setTxt("tkEmpresaUbigeo", ubigeoTxt);
+        setTxt("tkEmpresaRuc", ruc);
+        setTxt("a4EmpresaRazon", razon);
+        setTxt("a4EmpresaDireccion", [dir, ubigeoTxt].filter(Boolean).join(" - "));
+        setTxt("a4EmpresaRuc", ruc);
+    }
+
     async function cargarCatalogo() {
         try {
             const data = await window.apiFetch("/api/productos/catalogo");
             productos = (data || []).map(p => ({
                 idproducto: p.idproducto,
-                codigo: `PRD-${String(p.idproducto).padStart(3, "0")}`,
+                codigo: (p.sku && String(p.sku).trim()) ? String(p.sku).trim() : `ID-${p.idproducto}`,
                 nombre: p.producto,
                 precio: parseFloat(p.precio || 0),
                 stockActual: parseInt(p.stockactual ?? 0, 10) || 0,
@@ -201,6 +242,63 @@ document.addEventListener("DOMContentLoaded", async () => {
         } catch (e) {}
     }
 
+    function validarRucSunat(ruc) {
+        if (!/^(10|15|17|20)\d{9}$/.test(ruc)) return false;
+        const factores = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+        let suma = 0;
+        for (let i = 0; i < 10; i++) suma += Number(ruc[i]) * factores[i];
+        const comp = 11 - (suma % 11);
+        const dig = comp === 10 ? 0 : (comp === 11 ? 1 : comp);
+        return dig === Number(ruc[10]);
+    }
+
+    function numeroALetras(monto) {
+        const val = Math.max(0, Number(monto) || 0);
+        const entero = Math.floor(val + 1e-9);
+        const centimos = Math.round((val - entero) * 100);
+        const UNIDADES = [
+            "", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE",
+            "DIEZ", "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISEIS", "DIECISIETE", "DIECIOCHO", "DIECINUEVE",
+            "VEINTE", "VEINTIUNO", "VEINTIDOS", "VEINTITRES", "VEINTICUATRO", "VEINTICINCO", "VEINTISEIS", "VEINTISIETE", "VEINTIOCHO", "VEINTINUEVE"
+        ];
+        const DECENAS = ["", "", "", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];
+        const CENTENAS = ["", "CIENTO", "DOSCIENTOS", "TRESCIENTOS", "CUATROCIENTOS", "QUINIENTOS", "SEISCIENTOS", "SETECIENTOS", "OCHOCIENTOS", "NOVECIENTOS"];
+
+        const decStr = (n, apocope) => {
+            if (n < 30) {
+                if (apocope && n === 1) return "UN";
+                if (apocope && n === 21) return "VEINTIUN";
+                return UNIDADES[n];
+            }
+            const d = Math.floor(n / 10);
+            const u = n % 10;
+            if (u === 0) return DECENAS[d];
+            return DECENAS[d] + " Y " + ((apocope && u === 1) ? "UN" : UNIDADES[u]);
+        };
+        const grpStr = (n, apocope) => {
+            if (n === 0) return "";
+            if (n === 100) return "CIEN";
+            const c = Math.floor(n / 100);
+            const d = n % 100;
+            return [c > 0 ? CENTENAS[c] : "", d > 0 ? decStr(d, apocope) : ""].filter(Boolean).join(" ");
+        };
+        const intStr = (n) => {
+            if (n === 0) return "CERO";
+            if (n < 1000) return grpStr(n, false);
+            if (n < 1000000) {
+                const m = Math.floor(n / 1000);
+                const r = n % 1000;
+                const pm = m === 1 ? "MIL" : grpStr(m, true) + " MIL";
+                return r === 0 ? pm : pm + " " + grpStr(r, false);
+            }
+            const mm = Math.floor(n / 1000000);
+            const mr = n % 1000000;
+            const pmm = mm === 1 ? "UN MILLON" : grpStr(mm, true) + " MILLONES";
+            return mr === 0 ? pmm : pmm + " " + intStr(mr);
+        };
+        return `${intStr(entero)} CON ${String(centimos).padStart(2, "0")}/100 SOLES`;
+    }
+
     function getStockBadgeInfo(prod) {
         if (prod.stockActual <= 0) return { cls: "stock-out", text: "Agotado" };
         if (prod.stockActual <= (prod.stockMinimo || 5)) return { cls: "stock-critical", text: `Crítico: ${prod.stockActual}` };
@@ -209,19 +307,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function renderProductos() {
-        if (!cajaEstaAbierta()) {
-            productsGrid.innerHTML = `
-                <div class="cart-empty" style="grid-column:1/-1; color:#c62828; padding:50px 20px;">
-                    <i class="fa-solid fa-lock" style="color:#c62828; opacity:1;"></i>
-                    <h3 style="margin:8px 0;">Caja Cerrada</h3>
-                    <p>No se pueden registrar ventas sin una sesión de caja abierta.</p>
-                    <a href="../caja/abrir-caja.html" onclick="window.irA('caja/abrir-caja.html'); return false;" style="display:inline-block;margin-top:10px;padding:10px 18px;background:#2e7d32;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">
-                        <i class="fa-solid fa-cash-register"></i> Ir a Abrir Caja
+        const bannerCajaCerrada = !cajaEstaAbierta()
+            ? `<div style="grid-column:1/-1; background:#fff3e0; border:1px solid #ffe0b2; border-left:5px solid #e65100; color:#e65100; border-radius:8px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:4px;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <i class="fa-solid fa-lock" style="font-size:1.15rem;"></i>
+                        <span><strong>Caja Cerrada — Modo consulta de catálogo.</strong> Abra una caja para registrar ventas.</span>
+                    </div>
+                    <a href="../caja/abrir-caja.html" onclick="window.irA('caja/abrir-caja.html'); return false;" style="padding:7px 14px; background:#2e7d32; color:#fff; border-radius:6px; text-decoration:none; font-weight:600; font-size:0.88rem; white-space:nowrap;">
+                        <i class="fa-solid fa-cash-register"></i> Abrir Caja
                     </a>
-                </div>
-            `;
-            return;
-        }
+                </div>`
+            : "";
 
         const q = (searchInput.value || "").toLowerCase().trim();
         const lista = productos.filter(p => {
@@ -231,9 +327,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             return matchCat && matchTxt;
         });
 
-        productsGrid.innerHTML = "";
+        productsGrid.innerHTML = bannerCajaCerrada;
         if (lista.length === 0) {
-            productsGrid.innerHTML = `<div class="cart-empty" style="grid-column:1/-1;"><p>No se encontraron productos disponibles.</p></div>`;
+            productsGrid.innerHTML += `<div class="cart-empty" style="grid-column:1/-1;"><p>No se encontraron productos disponibles.</p></div>`;
             return;
         }
 
@@ -241,7 +337,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const stockInfo = getStockBadgeInfo(p);
             const sinStock = p.stockActual <= 0;
             const card = document.createElement("div");
-            card.className = `product-card ${sinStock ? "disabled" : ""}`;
+            card.className = `product-card ${(sinStock || !cajaEstaAbierta()) ? "disabled" : ""}`;
             card.innerHTML = `
                 <span class="stock-badge ${stockInfo.cls}">${stockInfo.text}</span>
                 <img src="${p.imagen}" class="product-img" alt="${window.escHtml(p.nombre)}">
@@ -375,7 +471,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             row.innerHTML = `
                 <select class="pago-metodo">${optionsHtml}</select>
                 <input type="number" step="0.01" min="0" class="pago-monto" value="${pago.monto}" placeholder="0.00">
-                <input type="text" class="pago-codigo" value="${window.escHtml(pago.codigo || "")}" placeholder="${esEfectivo ? "N/A" : "Nro. Op."}" ${esEfectivo ? "disabled" : ""}>
+                <input type="text" class="pago-codigo" value="${window.escHtml(pago.codigo || "")}" placeholder="${esEfectivo ? "N/A" : "Nro. Op. *"}" ${esEfectivo ? "disabled" : ""}>
                 <button type="button" class="btn-remove-pago" title="Eliminar" ${pagosCheckout.length === 1 ? "disabled style='opacity:0.4;cursor:not-allowed;'" : ""}>
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -392,6 +488,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
             row.querySelector(".pago-codigo").addEventListener("input", (e) => {
                 pago.codigo = e.target.value.trim();
+                checkoutValidationError.style.display = "none";
             });
             row.querySelector(".btn-remove-pago").addEventListener("click", () => {
                 if (pagosCheckout.length <= 1) return;
@@ -431,14 +528,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     function validarComprobante(tipo, cliente, total) {
         if (tipo === "FACTURA") {
             const ruc = (cliente?.nro_documento || "").trim();
-            if (!/^(10|20)\d{9}$/.test(ruc)) {
-                return "Para emitir FACTURA debe seleccionar un cliente con RUC válido de 11 dígitos (inicia en 10 o 20).";
+            if (!validarRucSunat(ruc)) {
+                return "Para emitir FACTURA debe seleccionar un cliente con RUC válido (11 dígitos y dígito verificador SUNAT).";
             }
         }
         if (tipo === "BOLETA" && total > 700) {
-            const dni = (cliente?.nro_documento || "").trim();
-            if (!/^\d{8}$/.test(dni)) {
-                return "Las Boletas mayores a S/ 700.00 requieren un cliente con DNI válido (8 dígitos).";
+            const doc = (cliente?.nro_documento || "").trim();
+            const dniValido = /^\d{8}$/.test(doc) && doc !== "00000000";
+            if (!dniValido && !validarRucSunat(doc)) {
+                return "Las Boletas mayores a S/ 700.00 requieren un cliente con DNI válido (8 dígitos) o RUC válido.";
             }
         }
         return null;
@@ -452,11 +550,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const tipoCompObj = tiposComprobante.find(tc => (tc.nombre || "").toUpperCase().includes(tipoDoc))
             || { idtipo: tipoDoc === "FACTURA" ? 2 : 1 };
 
+        const cliNombre = cliente
+            ? (`${cliente.nombre || ""} ${cliente.apellido || ""}`.trim() || cliente.razonsocial)
+            : "CLIENTE OCASIONAL";
+
         const ventaPayload = {
             cabecera: {
                 direccion: "Local Principal",
                 cliente: cliente ? { idcliente: cliente.idcliente } : null,
-                usuario: { idusuario: currentUser.idusuario },
                 tipocomprobante: { idtipo: tipoCompObj.idtipo },
                 metodopago: { idmetodo: pagos[0].idmetodo }
             },
@@ -466,9 +567,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             })),
             pagos: pagos.map(p => ({
                 metodopago: { idmetodo: p.idmetodo },
-                monto: parseFloat(parseFloat(p.monto).toFixed(2))
+                monto: parseFloat(parseFloat(p.monto).toFixed(2)),
+                codigoOperacion: p.codigo ? String(p.codigo).trim() : null
             })),
-            idDescuento
+            idDescuento,
+            tipoComprobanteDoc: tipoDoc,
+            documentoReceptor: cliente?.nro_documento || null,
+            razonSocialReceptor: cliNombre
         };
 
         const resVenta = await window.apiFetch("/api/ventas", {
@@ -476,21 +581,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             body: ventaPayload
         });
 
-        const cliNombre = cliente
-            ? (`${cliente.nombre || ""} ${cliente.apellido || ""}`.trim() || cliente.razonsocial)
-            : "CLIENTE OCASIONAL";
+        const comp = resVenta.comprobante;
+        if (!comp || !comp.idComprobante) {
+            throw new Error("La venta no devolvió el comprobante emitido.");
+        }
 
-        const comp = await window.apiFetch("/api/comprobantes/emitir", {
-            method: "POST",
-            body: {
-                idVenta: resVenta.idventa,
-                tipo: tipoDoc,
-                documentoReceptor: cliente?.nro_documento || null,
-                razonSocialReceptor: cliNombre
-            }
-        });
-
-        const metodosStr = pagos.map(p => `${p.metodoNombre || "Pago"} (S/ ${parseFloat(p.monto).toFixed(2)})`).join(" + ");
+        const metodosStr = pagos.map(p =>
+            `${p.metodoNombre || "Pago"} (S/ ${parseFloat(p.monto).toFixed(2)})${p.codigo ? ` [Op: ${p.codigo}]` : ""}`
+        ).join(" + ");
         const correlativoFmt = String(comp.correlativo).padStart(8, "0");
 
         const ventaResumen = {
@@ -500,13 +598,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             serie: comp.serie,
             correlativo: correlativoFmt,
             tipoComprobante: comp.tipo,
-            clienteNombre: cliNombre,
+            clienteNombre: comp.razonSocialReceptor || cliNombre,
             clienteDoc: comp.documentoReceptor || "00000000",
             clienteCorreo: cliente?.correo || "",
-            subtotal: parseFloat(comp.subtotal || t.subtotal),
-            descuento: t.desc,
-            igv: parseFloat(comp.igv || t.igv),
-            total: parseFloat(comp.total || t.total),
+            subtotal: parseFloat(comp.subtotal ?? t.subtotal),
+            descuento: parseFloat(resVenta.montoDescuento ?? t.desc),
+            igv: parseFloat(comp.igv ?? t.igv),
+            total: parseFloat(comp.total ?? resVenta.totalNeto ?? t.total),
             cajero: chkNombreVendedor.value,
             detalles: carrito.map(item => ({
                 producto: item.nombre,
@@ -521,6 +619,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         carrito = [];
         clienteSeleccionado = null;
+        selectDescuento.selectedIndex = 0;
         if (document.getElementById("buscarClienteInput")) document.getElementById("buscarClienteInput").value = "";
         if (document.getElementById("clienteSeleccionadoInfo")) document.getElementById("clienteSeleccionadoInfo").style.display = "none";
 
@@ -532,9 +631,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function poblarPlantillasComprobante(venta, metodosStr) {
+        aplicarDatosEmpresaPlantillas();
         const tipoTitulo = venta.tipoComprobante === "FACTURA" ? "FACTURA ELECTRÓNICA" : "BOLETA ELECTRÓNICA";
         const fechaFmt = new Date(venta.fecha).toLocaleString("es-PE");
         const numero = `${venta.serie} - ${venta.correlativo}`;
+        const sonLetras = numeroALetras(venta.total);
 
         document.getElementById("tkTipoComprobante").textContent = tipoTitulo;
         document.getElementById("tkCorrelativo").textContent = numero;
@@ -547,6 +648,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("tkDescuento").textContent = venta.descuento.toFixed(2);
         document.getElementById("tkIgv").textContent = venta.igv.toFixed(2);
         document.getElementById("tkTotal").textContent = venta.total.toFixed(2);
+        document.getElementById("tkTotalLetras").textContent = sonLetras;
 
         const tkProd = document.getElementById("tkProductos");
         tkProd.innerHTML = "";
@@ -565,6 +667,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("a4Descuento").textContent = venta.descuento.toFixed(2);
         document.getElementById("a4Igv").textContent = venta.igv.toFixed(2);
         document.getElementById("a4Total").textContent = venta.total.toFixed(2);
+        if (document.getElementById("a4TotalLetras")) {
+            document.getElementById("a4TotalLetras").textContent = sonLetras;
+        }
 
         const a4Prod = document.getElementById("a4Productos");
         a4Prod.innerHTML = "";
@@ -590,11 +695,36 @@ document.addEventListener("DOMContentLoaded", async () => {
         comprobanteAccionesModal.style.display = "flex";
     }
 
+    async function descargarArchivoComprobante(url, fallbackName) {
+        const res = await fetch(url, { credentials: "include" });
+        if (!res.ok) {
+            const payload = await res.json().catch(() => null);
+            throw new Error((payload && payload.message) || `Error HTTP ${res.status}`);
+        }
+        const cd = res.headers.get("Content-Disposition") || "";
+        const match = cd.match(/filename="([^"]+)"/i);
+        const filename = match ? match[1] : fallbackName;
+        const blob = await res.blob();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        setTimeout(() => {
+            URL.revokeObjectURL(link.href);
+            link.remove();
+        }, 150);
+    }
+
     function configurarEventos() {
         const renderDebounced = typeof window.debounce === "function" ? window.debounce(renderProductos, 300) : renderProductos;
         searchInput.addEventListener("input", renderDebounced);
         igvToggle.addEventListener("change", recalcularTotales);
         selectDescuento.addEventListener("change", recalcularTotales);
+
+        window.addEventListener("afterprint", () => {
+            document.body.classList.remove("print-a4");
+        });
 
         btnCobroRapido.addEventListener("click", async () => {
             if (!cajaEstaAbierta() || carrito.length === 0) return;
@@ -606,6 +736,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
             const idmetodo = parseInt(selectMedioPago.value, 10) || (metodosPago[0]?.idmetodo || 1);
             const metodoNombre = metodosPago.find(m => m.idmetodo === idmetodo)?.nombre || "Efectivo";
+            if (!metodoNombre.toUpperCase().includes("EFECTIVO")) {
+                alert(`El método "${metodoNombre}" requiere código de operación. Complete el pago desde Checkout.`);
+                btnConfirmarVenta.click();
+                return;
+            }
 
             try {
                 await window.withLoading(btnCobroRapido, async () => {
@@ -734,6 +869,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return;
             }
 
+            for (const p of pagosCheckout) {
+                const esEfectivo = (p.metodoNombre || "").toUpperCase().includes("EFECTIVO");
+                if (!esEfectivo && !(p.codigo && String(p.codigo).trim().length > 0)) {
+                    checkoutValidationErrorText.textContent = `Ingrese el código de operación para el pago digital (${p.metodoNombre}).`;
+                    checkoutValidationError.style.display = "block";
+                    return;
+                }
+            }
+
             const tipoDoc = tipoComprobante.value;
             const esRegistrado = document.querySelector('input[name="clientType"]:checked')?.value === "registrado";
             const cli = esRegistrado ? clienteSeleccionado : null;
@@ -764,23 +908,59 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         document.getElementById("btnImprimirTicket").addEventListener("click", () => {
+            document.body.classList.remove("print-a4");
             window.print();
         });
 
-        document.getElementById("btnDescargarA4").addEventListener("click", () => {
+        document.getElementById("btnVistaPreviaA4").addEventListener("click", () => {
             if (!ultimoComprobante) return;
-            const el = document.getElementById("comprobanteA4Container");
-            const nombreArchivo = `${ultimoComprobante.venta.serie}-${ultimoComprobante.venta.correlativo}.pdf`;
-            if (typeof html2pdf !== "undefined") {
-                html2pdf().set({
-                    margin: 10,
-                    filename: nombreArchivo,
-                    image: { type: "jpeg", quality: 0.98 },
-                    html2canvas: { scale: 2 },
-                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-                }).from(el).save();
-            } else {
-                window.print();
+            vistaPreviaA4Modal.style.display = "flex";
+        });
+
+        document.getElementById("btnCerrarVistaPreviaA4").addEventListener("click", () => {
+            vistaPreviaA4Modal.style.display = "none";
+        });
+
+        document.getElementById("btnImprimirA4Directo").addEventListener("click", () => {
+            document.body.classList.add("print-a4");
+            window.print();
+            setTimeout(() => document.body.classList.remove("print-a4"), 1000);
+        });
+
+        const descargarPdfActual = async (btn) => {
+            if (!ultimoComprobante?.venta?.idComprobante) return;
+            const base = `${ultimoComprobante.venta.serie}-${ultimoComprobante.venta.correlativo}`;
+            try {
+                await window.withLoading(btn, async () => {
+                    await descargarArchivoComprobante(
+                        `/api/comprobantes/${ultimoComprobante.venta.idComprobante}/pdf?download=true`,
+                        `${base}.pdf`
+                    );
+                }, "Generando PDF...");
+            } catch (err) {
+                alert(err.message || "No se pudo descargar el PDF.");
+            }
+        };
+
+        document.getElementById("btnDescargarA4").addEventListener("click", (e) => {
+            descargarPdfActual(e.currentTarget);
+        });
+        document.getElementById("btnDescargarA4Modal").addEventListener("click", (e) => {
+            descargarPdfActual(e.currentTarget);
+        });
+
+        document.getElementById("btnDescargarXml").addEventListener("click", async (e) => {
+            if (!ultimoComprobante?.venta?.idComprobante) return;
+            const base = `${ultimoComprobante.venta.serie}-${ultimoComprobante.venta.correlativo}`;
+            try {
+                await window.withLoading(e.currentTarget, async () => {
+                    await descargarArchivoComprobante(
+                        `/api/comprobantes/${ultimoComprobante.venta.idComprobante}/xml`,
+                        `${base}.xml`
+                    );
+                }, "Descargando XML...");
+            } catch (err) {
+                alert(err.message || "No se pudo descargar el XML UBL 2.1.");
             }
         });
 
@@ -811,19 +991,5 @@ document.addEventListener("DOMContentLoaded", async () => {
                 msgEl.style.display = "block";
             }
         });
-
-        const waModalOverlay = document.getElementById("waModalOverlay");
-        const btnWaCerrar = document.getElementById("btnWaCerrar");
-        const btnWaEnviar = document.getElementById("btnWaEnviar");
-        if (btnWaCerrar && waModalOverlay) {
-            btnWaCerrar.addEventListener("click", () => { waModalOverlay.style.display = "none"; });
-        }
-        if (btnWaEnviar && waModalOverlay) {
-            btnWaEnviar.addEventListener("click", () => {
-                const tel = (document.getElementById("waTelefono")?.value || "").replace(/\D/g, "");
-                if (!tel) { alert("Ingrese un número de WhatsApp."); return; }
-                waModalOverlay.style.display = "none";
-            });
-        }
     }
 });

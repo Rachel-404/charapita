@@ -13,9 +13,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "comprobante_electronico")
+@Table(
+    name = "comprobante_electronico",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uq_comprobante_idventa", columnNames = "idventa"),
+        @UniqueConstraint(name = "uq_comprobante_serie_correlativo", columnNames = {"serie", "correlativo"})
+    }
+)
 public class ComprobanteElectronico {
 
     @Id
@@ -24,7 +31,7 @@ public class ComprobanteElectronico {
     private Integer idComprobante;
 
     @ManyToOne
-    @JoinColumn(name = "idventa", referencedColumnName = "idventa", nullable = false)
+    @JoinColumn(name = "idventa", referencedColumnName = "idventa", nullable = false, unique = true)
     private venta venta;
 
     @Enumerated(EnumType.STRING)

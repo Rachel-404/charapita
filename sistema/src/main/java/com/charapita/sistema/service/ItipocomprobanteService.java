@@ -9,5 +9,6 @@ public interface ItipocomprobanteService {
     List<tipocomprobante> listarTodos();
     Optional<tipocomprobante> buscarPorId(Integer id);
     tipocomprobante guardar(tipocomprobante tipocomprobante);
-    void desactivar(Integer id);
+    tipocomprobante actualizar(Integer id, tipocomprobante datos);
+    tipocomprobante cambiarEstado(Integer id, boolean activo);
 }

@@ -7,9 +7,6 @@
     <link rel="stylesheet" href="../css/include.css" />
     <link rel="stylesheet" href="../css/style.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    
-    <!-- PDF Generation Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
         body.iframe-body {
@@ -485,6 +482,34 @@
                 width: 80mm !important;
                 background: #fff !important;
             }
+            body.print-a4 #ticketPrintWrapper,
+            body.print-a4 #ticketPrintWrapper * {
+                visibility: hidden !important;
+                display: none !important;
+            }
+            body.print-a4 #vistaPreviaA4Modal,
+            body.print-a4 #comprobanteA4Container,
+            body.print-a4 #comprobanteA4Container * {
+                visibility: visible !important;
+            }
+            body.print-a4 #vistaPreviaA4Modal {
+                display: block !important;
+                position: static !important;
+                background: #fff !important;
+                padding: 0 !important;
+            }
+            body.print-a4 #vistaPreviaA4Toolbar {
+                display: none !important;
+            }
+            body.print-a4 #comprobanteA4Container {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                max-width: none !important;
+                box-shadow: none !important;
+                padding: 15px !important;
+            }
         }
 
     </style>
@@ -728,19 +753,6 @@
         </div>
     </div>
 
-    <!-- Modal Enviar a WhatsApp -->
-    <div id="waModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:3000; justify-content:center; align-items:center;">
-        <div style="background:white; padding:25px; border-radius:8px; width:320px; text-align:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-            <h3 style="margin-top:0; color:#25D366; font-size:1.3rem;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</h3>
-            <p style="font-size:0.9rem; color:#555;">El PDF se descargó. Ingresa el número para abrir el chat y enviárselo.</p>
-            <input type="text" id="waTelefono" placeholder="Número (ej. 999888777)" style="width:100%; margin:15px 0; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:1rem; text-align:center;">
-            <div style="display:flex; justify-content:center; gap:10px;">
-                <button id="btnWaCerrar" class="btn-cancel" style="flex:1;">Cerrar</button>
-                <button id="btnWaEnviar" style="background:#25D366; color:white; border:none; border-radius:4px; padding:10px; cursor:pointer; font-weight:bold; flex:1;">Abrir Chat</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Modal Salidas del Comprobante (Ticket, A4 y Correo) -->
     <div id="comprobanteAccionesModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:3000; justify-content:center; align-items:center;">
         <div style="background:#fff; width:460px; max-width:95%; border-radius:12px; padding:24px; box-shadow:0 10px 30px rgba(0,0,0,0.25);">
@@ -758,14 +770,20 @@
                 <button type="button" id="btnImprimirTicket" style="padding:10px; border:none; border-radius:8px; background:#4A3B32; color:#fff; font-weight:600; cursor:pointer;">
                     <i class="fa-solid fa-print"></i> Imprimir Ticket 80mm
                 </button>
+                <button type="button" id="btnVistaPreviaA4" style="padding:10px; border:none; border-radius:8px; background:#6d4c41; color:#fff; font-weight:600; cursor:pointer;">
+                    <i class="fa-solid fa-eye"></i> Vista Previa / Imprimir A4
+                </button>
                 <button type="button" id="btnDescargarA4" style="padding:10px; border:none; border-radius:8px; background:#1565c0; color:#fff; font-weight:600; cursor:pointer;">
                     <i class="fa-solid fa-file-pdf"></i> Descargar PDF (A4)
+                </button>
+                <button type="button" id="btnDescargarXml" style="padding:10px; border:none; border-radius:8px; background:#2e7d32; color:#fff; font-weight:600; cursor:pointer;">
+                    <i class="fa-solid fa-file-code"></i> Descargar XML UBL 2.1
                 </button>
             </div>
 
             <div style="border-top:1px solid #eee; padding-top:14px;">
                 <label for="correoDestinoComprobante" style="display:block; font-size:0.85rem; font-weight:600; color:#444; margin-bottom:6px;">
-                    Enviar PDF por Correo Electrónico
+                    Enviar PDF y XML por Correo Electrónico
                 </label>
                 <div style="display:flex; gap:8px;">
                     <input type="email" id="correoDestinoComprobante" placeholder="correo@cliente.com" style="flex:1; padding:9px 10px; border:1px solid #ccc; border-radius:6px; font-size:0.9rem;">
@@ -778,14 +796,14 @@
         </div>
     </div>
 
-    <!-- CONTENEDOR OCULTO PARA EL TICKET TÉRMICO (80mm) -->
+    <!-- CONTENEDOR PARA EL TICKET TÉRMICO (80mm) -->
     <div id="ticketPrintWrapper" style="display: none;">
         <div id="ticketContainer" style="width: 300px; padding: 10px; font-family: monospace; color: #000; font-size: 12px; background: white; margin: 0; line-height: 1.2;">
             <div style="text-align: center; margin-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 14px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
-                <p style="margin: 2px 0;">JR. TAHUANTINSUYO 500</p>
-                <p style="margin: 2px 0;">TARAPOTO - SAN MARTÍN</p>
-                <p style="margin: 2px 0; font-weight: bold;">RUC: 20000000000</p>
+                <h3 style="margin: 0; font-size: 14px;" id="tkEmpresaRazon">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
+                <p style="margin: 2px 0;" id="tkEmpresaDireccion"></p>
+                <p style="margin: 2px 0;" id="tkEmpresaUbigeo"></p>
+                <p style="margin: 2px 0; font-weight: bold;">RUC: <span id="tkEmpresaRuc"></span></p>
                 <br>
                 <h4 style="margin: 0; font-size: 14px; text-transform: uppercase;" id="tkTipoComprobante">BOLETA ELECTRÓNICA</h4>
                 <p style="margin: 2px 0; font-weight: bold; font-size: 14px;" id="tkCorrelativo">B001 - 00000001</p>
@@ -834,48 +852,65 @@
         </div>
     </div>
 
-    <!-- CONTENEDOR OCULTO PARA FORMATO A4 -->
-    <div style="display: none;">
-        <div id="comprobanteA4Container" style="width: 700px; padding: 28px; font-family: Arial, sans-serif; color: #222; background: #fff;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #4A3B32; padding-bottom:15px; margin-bottom:18px;">
-                <div>
-                    <h2 style="margin:0; color:#4A3B32; font-size:18px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h2>
-                    <p style="margin:4px 0 0; font-size:12px;">JR. TAHUANTINSUYO 500 - TARAPOTO, SAN MARTÍN</p>
-                    <p style="margin:2px 0 0; font-size:12px;">RUC: 20000000000</p>
-                </div>
-                <div style="border:2px solid #A63A2B; border-radius:6px; padding:10px 16px; text-align:center;">
-                    <div id="a4TipoComprobante" style="font-weight:700; color:#A63A2B; font-size:13px;">BOLETA ELECTRÓNICA</div>
-                    <div id="a4Correlativo" style="font-weight:700; font-size:15px; margin-top:4px;">B001 - 00000001</div>
-                </div>
+    <!-- MODAL VISTA PREVIA / IMPRESIÓN FORMATO A4 -->
+    <div id="vistaPreviaA4Modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 3500; overflow-y: auto; padding: 24px; justify-content: center; align-items: flex-start;">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:780px; margin: 0 auto;">
+            <div id="vistaPreviaA4Toolbar" style="display:flex; justify-content:flex-end; gap:10px; width:100%; background:#fff; padding:12px 16px; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,0.2);">
+                <button type="button" id="btnImprimirA4Directo" style="padding:9px 16px; border:none; border-radius:6px; background:#4A3B32; color:#fff; font-weight:600; cursor:pointer;">
+                    <i class="fa-solid fa-print"></i> Imprimir A4
+                </button>
+                <button type="button" id="btnDescargarA4Modal" style="padding:9px 16px; border:none; border-radius:6px; background:#1565c0; color:#fff; font-weight:600; cursor:pointer;">
+                    <i class="fa-solid fa-file-pdf"></i> Descargar PDF (A4)
+                </button>
+                <button type="button" id="btnCerrarVistaPreviaA4" style="padding:9px 16px; border:1px solid #ccc; border-radius:6px; background:#fff; color:#333; font-weight:600; cursor:pointer;">
+                    Cerrar
+                </button>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; margin-bottom:16px; background:#f9f9f9; padding:12px; border-radius:6px;">
-                <div><strong>Señor(es):</strong> <span id="a4ClienteNombre"></span></div>
-                <div><strong>Fecha Emisión:</strong> <span id="a4Fecha"></span></div>
-                <div><strong>DNI / RUC:</strong> <span id="a4ClienteDoc"></span></div>
-                <div><strong>Cajero:</strong> <span id="a4Cajero"></span></div>
-                <div><strong>Medio(s) de Pago:</strong> <span id="a4MedioPago"></span></div>
-            </div>
-            <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:16px;">
-                <thead>
-                    <tr style="background:#4A3B32; color:#fff;">
-                        <th style="padding:8px; text-align:left;">CANT.</th>
-                        <th style="padding:8px; text-align:left;">DESCRIPCIÓN</th>
-                        <th style="padding:8px; text-align:right;">P. UNIT</th>
-                        <th style="padding:8px; text-align:right;">IMPORTE</th>
-                    </tr>
-                </thead>
-                <tbody id="a4Productos"></tbody>
-            </table>
-            <div style="text-align:right; font-size:13px; line-height:1.7;">
-                <div>OP. GRAVADA: <strong>S/ <span id="a4Subtotal">0.00</span></strong></div>
-                <div>DESCUENTO: <strong>S/ <span id="a4Descuento">0.00</span></strong></div>
-                <div>IGV (18%): <strong>S/ <span id="a4Igv">0.00</span></strong></div>
-                <div style="font-size:16px; color:#A63A2B; margin-top:6px;">TOTAL A PAGAR: <strong>S/ <span id="a4Total">0.00</span></strong></div>
+            <div id="comprobanteA4Container" style="width: 100%; max-width: 740px; padding: 28px; font-family: Arial, sans-serif; color: #222; background: #fff; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,0.25); box-sizing: border-box;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #4A3B32; padding-bottom:15px; margin-bottom:18px;">
+                    <div>
+                        <h2 style="margin:0; color:#4A3B32; font-size:18px;" id="a4EmpresaRazon">CARNES Y AHUMADOS CHARAPITA S.A.C.</h2>
+                        <p style="margin:4px 0 0; font-size:12px;" id="a4EmpresaDireccion"></p>
+                        <p style="margin:2px 0 0; font-size:12px;">RUC: <span id="a4EmpresaRuc"></span></p>
+                    </div>
+                    <div style="border:2px solid #A63A2B; border-radius:6px; padding:10px 16px; text-align:center;">
+                        <div id="a4TipoComprobante" style="font-weight:700; color:#A63A2B; font-size:13px;">BOLETA ELECTRÓNICA</div>
+                        <div id="a4Correlativo" style="font-weight:700; font-size:15px; margin-top:4px;">B001 - 00000001</div>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; margin-bottom:16px; background:#f9f9f9; padding:12px; border-radius:6px;">
+                    <div><strong>Señor(es):</strong> <span id="a4ClienteNombre"></span></div>
+                    <div><strong>Fecha Emisión:</strong> <span id="a4Fecha"></span></div>
+                    <div><strong>DNI / RUC:</strong> <span id="a4ClienteDoc"></span></div>
+                    <div><strong>Cajero:</strong> <span id="a4Cajero"></span></div>
+                    <div style="grid-column: span 2;"><strong>Medio(s) de Pago:</strong> <span id="a4MedioPago"></span></div>
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:16px;">
+                    <thead>
+                        <tr style="background:#4A3B32; color:#fff;">
+                            <th style="padding:8px; text-align:left;">CANT.</th>
+                            <th style="padding:8px; text-align:left;">DESCRIPCIÓN</th>
+                            <th style="padding:8px; text-align:right;">P. UNIT</th>
+                            <th style="padding:8px; text-align:right;">IMPORTE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="a4Productos"></tbody>
+                </table>
+                <div style="text-align:right; font-size:13px; line-height:1.7;">
+                    <div>OP. GRAVADA: <strong>S/ <span id="a4Subtotal">0.00</span></strong></div>
+                    <div>DESCUENTO: <strong>S/ <span id="a4Descuento">0.00</span></strong></div>
+                    <div>IGV (18%): <strong>S/ <span id="a4Igv">0.00</span></strong></div>
+                    <div style="font-size:16px; color:#A63A2B; margin-top:6px;">TOTAL A PAGAR: <strong>S/ <span id="a4Total">0.00</span></strong></div>
+                </div>
+                <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #ccc; font-size:12px; font-weight:700; color:#4A3B32;">
+                    SON: <span id="a4TotalLetras">CERO CON 00/100 SOLES</span>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Script principal de POS -->
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/pos.js"></script>
 </body>
