@@ -18,7 +18,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 
 @Entity
 @Table(name = "pedido")
@@ -30,49 +29,49 @@ public class Pedido {
     private Integer idpedido;
 
     @ManyToOne
-    @JoinColumn(name = "idcliente", referencedColumnName = "idcliente", nullable = true)
+    @JoinColumn(name = "idcliente", referencedColumnName = "idcliente", nullable = false)
     private cliente cliente;
 
     @ManyToOne
-    @JoinColumn(name = "idusuario", referencedColumnName = "idusuario", nullable = true)
+    @JoinColumn(name = "idusuario", referencedColumnName = "idusuario", nullable = false)
     private usuario usuario;
 
-    @Column(name = "fecha")
+    @Column(name = "fecha", nullable = false)
     private LocalDateTime fecha = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado", length = 50)
+    @Column(name = "estado", nullable = false, length = 30)
     private EstadoPedido estado = EstadoPedido.PENDIENTE;
 
-    @Column(name = "tipo_entrega", length = 50)
+    @Column(name = "tipo_entrega", nullable = false, length = 30)
     private String tipoEntrega = "RECOJO";
 
-    @Column(name = "estado_pago", length = 50)
+    @Column(name = "estado_pago", nullable = false, length = 20)
     private String estadoPago = "PENDIENTE";
 
-    @Column(name = "tracking_code", length = 255)
+    @Column(name = "tracking_code", length = 100)
     private String trackingCode;
 
-    @Column(name = "direccion_envio", length = 255)
-    private String direccionDetallada;
-
-    @Column(name = "nro_pedido", length = 255)
-    private String nroPedido;
-
-    @Column(name = "total", precision = 38, scale = 2)
-    private BigDecimal total = BigDecimal.ZERO;
-
-    @Transient
+    @Column(name = "nombre_region", length = 100)
     private String nombreRegion;
 
-    @Transient
+    @Column(name = "nombre_paradero", length = 120)
     private String nombreParadero;
 
-    @Transient
+    @Column(name = "direccion_detallada", length = 255)
+    private String direccionDetallada;
+
+    @Column(name = "descuento", nullable = false, precision = 10, scale = 2)
     private BigDecimal descuento = BigDecimal.ZERO;
 
-    @Transient
+    @Column(name = "total", nullable = false, precision = 10, scale = 2)
+    private BigDecimal total = BigDecimal.ZERO;
+
+    @Column(name = "observacion", length = 255)
     private String observacion;
+
+    @Column(name = "motivo_cancelacion", length = 255)
+    private String motivoCancelacion;
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<DetallePedido> detalles = new ArrayList<>();
@@ -93,20 +92,20 @@ public class Pedido {
     public void setEstadoPago(String estadoPago) { this.estadoPago = estadoPago; }
     public String getTrackingCode() { return trackingCode; }
     public void setTrackingCode(String trackingCode) { this.trackingCode = trackingCode; }
-    public String getDireccionDetallada() { return direccionDetallada; }
-    public void setDireccionDetallada(String direccionDetallada) { this.direccionDetallada = direccionDetallada; }
-    public String getNroPedido() { return nroPedido; }
-    public void setNroPedido(String nroPedido) { this.nroPedido = nroPedido; }
     public String getNombreRegion() { return nombreRegion; }
     public void setNombreRegion(String nombreRegion) { this.nombreRegion = nombreRegion; }
     public String getNombreParadero() { return nombreParadero; }
     public void setNombreParadero(String nombreParadero) { this.nombreParadero = nombreParadero; }
+    public String getDireccionDetallada() { return direccionDetallada; }
+    public void setDireccionDetallada(String direccionDetallada) { this.direccionDetallada = direccionDetallada; }
     public BigDecimal getDescuento() { return descuento; }
     public void setDescuento(BigDecimal descuento) { this.descuento = descuento; }
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }
     public String getObservacion() { return observacion; }
     public void setObservacion(String observacion) { this.observacion = observacion; }
+    public String getMotivoCancelacion() { return motivoCancelacion; }
+    public void setMotivoCancelacion(String motivoCancelacion) { this.motivoCancelacion = motivoCancelacion; }
     public List<DetallePedido> getDetalles() { return detalles; }
     public void setDetalles(List<DetallePedido> detalles) { this.detalles = detalles; }
 }

@@ -43,7 +43,7 @@
 
         @media (max-width: 900px) {
             .crud-container { grid-template-columns: 1fr; padding: 12px; }
-            .crud-header, #alertContainer { grid-column: span 1; }
+            .crud-header, #alertContainer, #seccionDireccionesCliente { grid-column: span 1 !important; }
         }
     </style>
 </head>
@@ -82,6 +82,27 @@
                 <table class="data-table" id="tablaParaderos">
                     <thead><tr><th>Nombre</th><th>Cobertura</th><th>Acciones</th></tr></thead>
                     <tbody><tr><td colspan="3">Cargando...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Direcciones de Clientes (UC-024) -->
+        <div class="section-card" id="seccionDireccionesCliente" style="grid-column: span 2; display: none;">
+            <div class="section-header" style="flex-wrap: wrap; gap: 10px;">
+                <h3 style="margin: 0;"><i class="fa-solid fa-map-location-dot"></i> Direcciones de Clientes</h3>
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <select id="selectClienteDir" class="form-control" style="min-width: 260px; padding: 8px 10px;">
+                        <option value="">-- Seleccione un cliente --</option>
+                    </select>
+                    <button type="button" class="btn-primary" id="btnNuevaDirLog" onclick="abrirModalDirLogistica()">
+                        <i class="fa-solid fa-plus"></i> Nueva Dirección
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive-wrap">
+                <table class="data-table" id="tablaDireccionesCliente">
+                    <thead><tr><th>Región</th><th>Dirección Detallada</th><th>Acciones</th></tr></thead>
+                    <tbody><tr><td colspan="3" style="text-align:center; color:#777;">Seleccione un cliente para ver sus direcciones registradas.</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -145,6 +166,34 @@
         </div>
     </div>
 
+    <!-- Modal Dirección de Cliente -->
+    <div id="modalDireccionLogistica" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="tituloModalDirLog">Nueva Dirección de Cliente</h3>
+                <button class="btn-action" onclick="cerrarModal('modalDireccionLogistica')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="formDireccionLogistica">
+                <input type="hidden" id="idDireccionLog">
+                <div class="form-group">
+                    <label>Región <span style="color:#c62828;">*</span></label>
+                    <select id="regionDireccionLog" class="form-control" required>
+                        <option value="">Seleccione una región...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Dirección Detallada <span style="color:#c62828;">*</span></label>
+                    <textarea id="detalleDireccionLog" rows="3" class="form-control" placeholder="Ej: Jr. Los Pinos 123 - Frente al parque" required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="cerrarModal('modalDireccionLogistica')">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/logistica.js"></script>
 </body>

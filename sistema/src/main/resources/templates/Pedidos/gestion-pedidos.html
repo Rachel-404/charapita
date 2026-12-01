@@ -66,8 +66,6 @@
         table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 15px; }
         th, td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; }
         th { background: #f8f9fa; color: #333; }
-        
-        #comprobantePreview { max-width: 100%; max-height: 200px; display: none; margin-top: 10px; border-radius: 8px; }
 
         /* Estilos de Pestañas / Ventanas */
         .tab-container {
@@ -237,6 +235,7 @@
                     <h4>Datos Generales</h4>
                     <p><strong>Cliente:</strong> <span id="detCliente"></span></p>
                     <p><strong>Fecha:</strong> <span id="detFecha"></span></p>
+                    <p><strong>Descuento:</strong> <span id="detDescuento" style="color:#d32f2f;">S/ 0.00</span></p>
                     <p><strong>Total:</strong> <span id="detTotal" style="color: #28a745; font-weight: bold;"></span></p>
                     <p><strong>Estado Actual:</strong> <span id="detEstadoBadge" style="padding: 2px 6px; border-radius: 4px; color: white;"></span></p>
                     <p><strong>Estado Pago:</strong> <span id="detEstadoPagoBadge" style="padding: 2px 6px; border-radius: 4px; color: white;"></span></p>
@@ -249,8 +248,9 @@
                         <p><strong>Paradero:</strong> <span id="detParadero"></span></p>
                         <p><strong>Dirección:</strong> <span id="detDireccion"></span></p>
                     </div>
-                    <p style="margin-top: 10px;"><strong>Tracking/Obs:</strong> <span id="detTrackingView">-</span></p>
-                    <p id="detComprobanteView" style="display:none;"><button type="button" onclick="verComprobanteEnvio()" style="background:none;border:none;padding:0;color:#007bff;cursor:pointer;font-size:inherit;"><i class="fa-solid fa-image"></i> Ver Comprobante de Envío</button></p>
+                    <p style="margin-top: 10px;"><strong>Tracking:</strong> <span id="detTrackingView">-</span></p>
+                    <p><strong>Observación:</strong> <span id="detObservacion">-</span></p>
+                    <p id="detMotivoCancelBox" style="display:none; color:#dc3545;"><strong>Motivo de cancelación:</strong> <span id="detMotivoCancel"></span></p>
                 </div>
             </div>
 
@@ -282,17 +282,11 @@
                     <label>Código de Seguimiento (Tracking) u Observación</label>
                     <input type="text" id="updTracking" class="form-control" placeholder="EJ: SHALOM-12345">
                 </div>
-                <div class="form-group">
-                    <label>Subir Foto del Comprobante de Envío (Opcional)</label>
-                    <input type="file" id="updComprobante" class="form-control" accept="image/*">
-                    <img id="comprobantePreview" src="">
-                </div>
-                <p id="existingComprobanteLink" style="display:none; font-size: 0.85rem;"><button type="button" onclick="verComprobanteEnvio()" style="background:none;border:none;padding:0;color:#007bff;cursor:pointer;font-size:inherit;"><i class="fa-solid fa-image"></i> Ver Comprobante Actual</button></p>
             </div>
 
             <div class="modal-footer" style="flex-wrap:wrap; gap:8px;">
                 <button class="btn btn-primary" id="btnGuardarCambiosPedido" onclick="cambiarEstado('')">Guardar Cambios</button>
-                <button class="btn btn-danger" id="btnCancelarPedido" onclick="cambiarEstado('CANCELADO')">Cancelar Pedido</button>
+                <button class="btn btn-danger" id="btnCancelarPedido" onclick="abrirModalCancelacion()">Cancelar Pedido</button>
                 <div style="display:flex; gap: 8px; flex-wrap:wrap;">
                     <button class="btn" id="btnMarcarPreparacion" style="background:#fb8c00;color:#fff;" onclick="cambiarEstado('EN_PREPARACION')">En Preparación</button>
                     <button class="btn" id="btnMarcarListo" style="background:#7e57c2;color:#fff;" onclick="cambiarEstado('LISTO')">Marcar Listo</button>
@@ -302,6 +296,23 @@
         </div>
     </div>
 
+    <!-- Modal Cancelación con motivo obligatorio (UC-023) -->
+    <div id="modalCancelacion" class="modal-overlay" style="z-index:3000;">
+        <div class="modal-content" style="max-width:440px;">
+            <div class="modal-header">
+                <h3 style="margin:0; color:#dc3545;"><i class="fa-solid fa-ban"></i> Cancelar Pedido #<span id="cancelIdPedido"></span></h3>
+            </div>
+            <p style="font-size:0.92rem;">Esta acción es definitiva. Indique el motivo de la cancelación:</p>
+            <textarea id="motivoCancelacionPedido" rows="3" class="form-control" placeholder="Motivo obligatorio (mínimo 5 caracteres)" style="width:100%; box-sizing:border-box;"></textarea>
+            <small id="errorMotivoCancelacion" style="display:none; color:#dc3545; font-weight:600;">Debe ingresar un motivo válido (mínimo 5 caracteres).</small>
+            <div class="modal-footer" style="margin-top:14px;">
+                <button class="btn" type="button" onclick="cerrarModalCancelacion()">Volver</button>
+                <button class="btn btn-danger" type="button" onclick="confirmarCancelacionPedido()">Confirmar Cancelación</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/gestion-pedidos.js"></script>
 </body>

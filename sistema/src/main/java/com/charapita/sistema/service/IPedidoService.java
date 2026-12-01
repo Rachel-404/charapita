@@ -12,5 +12,5 @@ public interface IPedidoService {
     Optional<Pedido> buscarPorId(Integer id);
     Pedido crear(Pedido pedido);
     Pedido editarProductos(Integer idPedido, List<DetallePedido> nuevosDetalles);
-    Pedido cambiarEstado(Integer idPedido, EstadoPedido nuevoEstado, String estadoPago, String trackingCode);
+    Pedido cambiarEstado(Integer idPedido, EstadoPedido nuevoEstado, String estadoPago, String trackingCode, String motivoCancelacion);
 }

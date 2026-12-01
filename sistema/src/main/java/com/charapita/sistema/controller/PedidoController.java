@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,21 +15,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.charapita.sistema.config.AuthenticatedUserProvider;
 import com.charapita.sistema.entity.DetallePedido;
 import com.charapita.sistema.entity.EstadoPedido;
 import com.charapita.sistema.entity.Pedido;
+import com.charapita.sistema.entity.usuario;
 import com.charapita.sistema.service.IPedidoService;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/pedidos")
 @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CAJERO', 'VENDEDOR', 'ALMACENERO', 'CONTADOR')")
 public class PedidoController {
 
     private final IPedidoService pedidoService;
+    private final AuthenticatedUserProvider authProvider;
 
-    public PedidoController(IPedidoService pedidoService) {
+    public PedidoController(IPedidoService pedidoService, AuthenticatedUserProvider authProvider) {
         this.pedidoService = pedidoService;
+        this.authProvider = authProvider;
     }
 
     @GetMapping
@@ -46,7 +49,9 @@ public class PedidoController {
 
     @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CAJERO', 'VENDEDOR')")
     @PostMapping
-    public ResponseEntity<Pedido> crear(@RequestBody Pedido pedido) {
+    public ResponseEntity<Pedido> crear(@RequestBody Pedido pedido, Authentication authentication) {
+        usuario currentUser = authProvider.getCurrentUser(authentication);
+        pedido.setUsuario(currentUser);
         return ResponseEntity.ok(pedidoService.crear(pedido));
     }
 
@@ -62,7 +67,8 @@ public class PedidoController {
             @PathVariable Integer id,
             @RequestParam(required = false) EstadoPedido estado,
             @RequestParam(required = false) String estadoPago,
-            @RequestParam(required = false) String trackingCode) {
-        return ResponseEntity.ok(pedidoService.cambiarEstado(id, estado, estadoPago, trackingCode));
+            @RequestParam(required = false) String trackingCode,
+            @RequestParam(required = false) String motivo) {
+        return ResponseEntity.ok(pedidoService.cambiarEstado(id, estado, estadoPago, trackingCode, motivo));
     }
 }

@@ -20,7 +20,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const lblIgv = document.getElementById("lblIgv");
     const lblTotal = document.getElementById("lblTotal");
     const igvToggle = document.getElementById("igvToggle");
-    const selectMedioPago = document.getElementById("selectMedioPago");
     const btnConfirmarVenta = document.getElementById("btnConfirmarVenta");
     const selectDescuento = document.getElementById("selectDescuento");
     const valDescuentoCalculado = document.getElementById("valDescuentoCalculado");
@@ -62,13 +61,46 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     };
 
+    let direccionEditandoId = null;
+
     window.nuevaDireccionCliente = () => {
         if (!clienteSeleccionadoId) {
             alert("Seleccione primero un cliente registrado para agregar una dirección.");
             return;
         }
+        direccionEditandoId = null;
+        document.getElementById("tituloModalDireccion").innerHTML = '<i class="fa-solid fa-map-location-dot"></i> Nueva Dirección';
         document.getElementById("txtNuevaDireccion").value = "";
         document.getElementById("modalDireccion").style.display = "flex";
+    };
+
+    window.editarDireccionCliente = () => {
+        const selDir = document.getElementById("selectDireccion");
+        const id = parseInt(selDir.value, 10);
+        if (!id) {
+            alert("Seleccione primero la dirección que desea editar.");
+            return;
+        }
+        direccionEditandoId = id;
+        document.getElementById("tituloModalDireccion").innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Dirección';
+        document.getElementById("txtNuevaDireccion").value = selDir.options[selDir.selectedIndex].text;
+        document.getElementById("modalDireccion").style.display = "flex";
+    };
+
+    window.eliminarDireccionCliente = async () => {
+        const selDir = document.getElementById("selectDireccion");
+        const id = parseInt(selDir.value, 10);
+        if (!id) {
+            alert("Seleccione primero la dirección que desea eliminar.");
+            return;
+        }
+        if (!confirm("¿Seguro que desea eliminar esta dirección del cliente?")) return;
+        try {
+            await window.apiFetch(`/api/logistica/direcciones/${id}`, { method: "DELETE" });
+            await window.cargarParaderosYDirecciones();
+        } catch (err) {
+            alert(err.message || "Error al eliminar la dirección.");
+        }
     };
 
     window.guardarNuevaDireccion = async () => {
@@ -79,10 +111,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!clienteSeleccionadoId) return alert("Seleccione primero un cliente registrado.");
 
         try {
-            await window.apiFetch("/api/logistica/direcciones", {
-                method: "POST",
-                body: { idcliente: clienteSeleccionadoId, idregion, direccionDetallada: detalle }
-            });
+            if (direccionEditandoId) {
+                await window.apiFetch(`/api/logistica/direcciones/${direccionEditandoId}`, {
+                    method: "PUT",
+                    body: { idregion, direccionDetallada: detalle }
+                });
+            } else {
+                await window.apiFetch("/api/logistica/direcciones", {
+                    method: "POST",
+                    body: { idcliente: clienteSeleccionadoId, idregion, direccionDetallada: detalle }
+                });
+            }
+            direccionEditandoId = null;
             document.getElementById("modalDireccion").style.display = "none";
             await window.cargarParaderosYDirecciones();
         } catch (err) {
@@ -116,7 +156,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const data = await window.apiFetch("/api/productos/catalogo");
             productos = (data || []).map(p => ({
                 idproducto: p.idproducto,
-                codigo: `PRD-${String(p.idproducto).padStart(3, "0")}`,
+                codigo: (p.sku && String(p.sku).trim()) ? String(p.sku).trim() : `ID-${p.idproducto}`,
                 nombre: p.producto,
                 precio: parseFloat(p.precio || 0),
                 stockActual: parseInt(p.stockactual ?? 0, 10) || 0,
@@ -317,11 +357,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         btnConfirmarVenta.addEventListener("click", () => {
             if (carrito.length === 0) return;
-            const medio = selectMedioPago.value || "EFECTIVO";
-            document.getElementById("checkoutMedioPago").value = medio;
-            document.getElementById("codigoOperacionContainer").style.display = medio !== "EFECTIVO" ? "block" : "none";
-            document.getElementById("serieComprobante").value = document.getElementById("tipoComprobante").value === "FACTURA" ? "F001" : "B001";
-            document.getElementById("correlativoComprobante").value = "PENDIENTE";
 
             const tb = document.getElementById("checkoutTablaProductos");
             tb.innerHTML = "";
@@ -400,25 +435,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
 
-        const waModalOverlay = document.getElementById("waModalOverlay");
-        const btnWaCerrar = document.getElementById("btnWaCerrar");
-        const btnWaEnviar = document.getElementById("btnWaEnviar");
-        if (btnWaCerrar && waModalOverlay) {
-            btnWaCerrar.addEventListener("click", () => { waModalOverlay.style.display = "none"; });
-        }
-        if (btnWaEnviar && waModalOverlay) {
-            btnWaEnviar.addEventListener("click", () => {
-                const tel = (document.getElementById("waTelefono")?.value || "").replace(/\D/g, "");
-                if (!tel) { alert("Ingrese un número de WhatsApp."); return; }
-                waModalOverlay.style.display = "none";
-            });
-        }
-
         const btnGenerar = document.getElementById("btnGenerarComprobante");
         btnGenerar.addEventListener("click", async () => {
-            const idClienteFinal = clienteSeleccionadoId || (clientes[0]?.idcliente || null);
+            const idClienteFinal = clienteSeleccionadoId;
             if (!idClienteFinal) {
-                alert("Debe seleccionar un cliente registrado para crear el pedido.");
+                alert("Debe seleccionar un cliente registrado o registrar uno nuevo para crear el pedido.");
                 return;
             }
             const t = recalcularTotales();
@@ -427,6 +448,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             const selReg = document.getElementById("selectRegion");
             const selPar = document.getElementById("selectParadero");
             const selDir = document.getElementById("selectDireccion");
+
+            if (tipoEntrega === "DELIVERY" && (selReg.selectedIndex <= 0 || selPar.selectedIndex <= 0 || selDir.selectedIndex <= 0)) {
+                alert("Para envío por paradero seleccione región, dirección del cliente y paradero.");
+                return;
+            }
 
             const nombreRegion = tipoEntrega === "DELIVERY" && selReg.selectedIndex > 0 ? selReg.options[selReg.selectedIndex].text : null;
             const nombreParadero = tipoEntrega === "DELIVERY" && selPar.selectedIndex > 0 ? selPar.options[selPar.selectedIndex].text : null;

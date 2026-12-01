@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +21,6 @@ import com.charapita.sistema.repository.ParaderoRepository;
 import com.charapita.sistema.repository.RegionRepository;
 import com.charapita.sistema.repository.clienteRepository;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/logistica")
 public class LogisticaController {
@@ -140,6 +138,30 @@ public class LogisticaController {
                 .orElseThrow(() -> new IllegalArgumentException("Región no encontrada")));
         dir.setDireccionDetallada(req.direccionDetallada.trim());
         return ResponseEntity.ok(direccionRepository.save(dir));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CAJERO', 'VENDEDOR')")
+    @PutMapping("/direcciones/{id}")
+    public ResponseEntity<DireccionCliente> actualizarDireccion(@PathVariable Integer id, @RequestBody DireccionRequest req) {
+        DireccionCliente dir = direccionRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Dirección no encontrada"));
+        if (req.idregion == null || req.direccionDetallada == null || req.direccionDetallada.trim().isEmpty()) {
+            throw new IllegalArgumentException("Región y dirección detallada son obligatorias.");
+        }
+        dir.setRegion(regionRepository.findById(req.idregion)
+                .orElseThrow(() -> new IllegalArgumentException("Región no encontrada")));
+        dir.setDireccionDetallada(req.direccionDetallada.trim());
+        return ResponseEntity.ok(direccionRepository.save(dir));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'SUPERVISOR', 'CAJERO', 'VENDEDOR')")
+    @DeleteMapping("/direcciones/{id}")
+    public ResponseEntity<Void> eliminarDireccion(@PathVariable Integer id) {
+        if (!direccionRepository.existsById(id)) {
+            throw new IllegalArgumentException("Dirección no encontrada");
+        }
+        direccionRepository.deleteById(id);
+        return ResponseEntity.ok().build();
     }
 
     private void aplicarDatosParadero(Paradero p, ParaderoRequest req) {

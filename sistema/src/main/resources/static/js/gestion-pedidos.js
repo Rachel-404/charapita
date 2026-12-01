@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     let catalogoProductosPedido = [];
     let todosPedidos = [];
     let pedidoEditando = null;
+    let detallesOriginales = "";
+    const claveDetalles = (lista) => JSON.stringify((lista || []).map(d => [d.producto?.idproducto, d.cantidad]).sort());
 
     await cargarCatalogoProductos();
 
@@ -66,9 +68,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             todosPedidos = await window.apiFetch("/api/pedidos");
             const filter = document.getElementById("filterEstado").value;
-            const normEstado = (est) => (est === "COMPLETADO" ? "ENTREGADO" : est);
             const lista = filter
-                ? (todosPedidos || []).filter(p => normEstado(p.estado) === filter)
+                ? (todosPedidos || []).filter(p => p.estado === filter)
                 : (todosPedidos || []);
             renderKanban(lista);
         } catch (err) {
@@ -104,7 +105,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </div>
             `;
 
-            const colKey = p.estado === "COMPLETADO" ? "ENTREGADO" : p.estado;
+            const colKey = p.estado;
             if (cols[colKey]) {
                 cols[colKey].appendChild(card);
                 counts[colKey].textContent = String(parseInt(counts[colKey].textContent, 10) + 1);
@@ -183,6 +184,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const p = todosPedidos.find(x => x.idpedido === id);
         if (!p) return;
         pedidoEditando = JSON.parse(JSON.stringify(p));
+        detallesOriginales = claveDetalles(p.detalles);
 
         document.getElementById("detIdPedido").textContent = p.idpedido;
         document.getElementById("currentPedidoId").value = p.idpedido;
@@ -194,6 +196,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("detCliente").textContent = cliNombre;
         document.getElementById("detFecha").textContent = p.fecha ? new Date(p.fecha).toLocaleString("es-PE") : "";
         document.getElementById("detTotal").textContent = `S/ ${parseFloat(p.total || 0).toFixed(2)}`;
+        document.getElementById("detDescuento").textContent = `S/ ${parseFloat(p.descuento || 0).toFixed(2)}`;
+        document.getElementById("detObservacion").textContent = p.observacion || "-";
+        const boxMotivo = document.getElementById("detMotivoCancelBox");
+        if (p.estado === "CANCELADO" && p.motivoCancelacion) {
+            document.getElementById("detMotivoCancel").textContent = p.motivoCancelacion;
+            boxMotivo.style.display = "block";
+        } else {
+            boxMotivo.style.display = "none";
+        }
 
         const badge = document.getElementById("detEstadoBadge");
         badge.textContent = p.estado.replace("_", " ");
@@ -207,9 +218,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("detTipo").textContent = p.tipoEntrega || "RECOJO";
         if (p.tipoEntrega === "DELIVERY") {
             document.getElementById("detDeliveryInfo").style.display = "block";
-            document.getElementById("detParadero").textContent = p.nombreParadero || "-";
-            document.getElementById("detDireccion").textContent = p.direccionDetallada || "-";
-            document.getElementById("detRegion").textContent = p.nombreRegion || "-";
+            document.getElementById("detParadero").textContent = p.nombreParadero || "No especificado";
+            document.getElementById("detDireccion").textContent = p.direccionDetallada || "No especificada";
+            document.getElementById("detRegion").textContent = p.nombreRegion || "No especificada";
         } else {
             document.getElementById("detDeliveryInfo").style.display = "none";
         }
@@ -218,8 +229,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         document.getElementById("updTracking").value = p.trackingCode || "";
         document.getElementById("detTrackingView").textContent = p.trackingCode || "-";
-        document.getElementById("updComprobante").value = "";
-        document.getElementById("comprobantePreview").style.display = "none";
 
         const finalizado = ["ENTREGADO", "CANCELADO"].includes(p.estado);
         document.getElementById("btnGuardarCambiosPedido").style.display = finalizado ? "none" : "inline-block";
@@ -237,30 +246,29 @@ document.addEventListener("DOMContentLoaded", async () => {
         pedidoEditando = null;
     };
 
-    window.verComprobanteEnvio = () => {
-        const img = document.getElementById("comprobantePreview");
-        if (img && img.src && img.style.display !== "none") {
-            const w = window.open("", "_blank");
-            if (w) w.document.write(`<img src="${img.src}" style="max-width:100%;">`);
-        } else {
-            alert("No hay imagen de comprobante adjunta para este pedido.");
-        }
+    window.abrirModalCancelacion = () => {
+        const id = document.getElementById("currentPedidoId").value;
+        document.getElementById("cancelIdPedido").textContent = id;
+        document.getElementById("motivoCancelacionPedido").value = "";
+        document.getElementById("errorMotivoCancelacion").style.display = "none";
+        document.getElementById("modalCancelacion").style.display = "flex";
     };
 
-    document.getElementById("updComprobante").addEventListener("change", function (e) {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = function (evt) {
-                const img = document.getElementById("comprobantePreview");
-                img.src = evt.target.result;
-                img.style.display = "block";
-            };
-            reader.readAsDataURL(file);
-        }
-    });
+    window.cerrarModalCancelacion = () => {
+        document.getElementById("modalCancelacion").style.display = "none";
+    };
 
-    window.cambiarEstado = async (nuevoEstado) => {
+    window.confirmarCancelacionPedido = async () => {
+        const motivo = document.getElementById("motivoCancelacionPedido").value.trim();
+        if (motivo.length < 5) {
+            document.getElementById("errorMotivoCancelacion").style.display = "block";
+            return;
+        }
+        window.cerrarModalCancelacion();
+        await window.cambiarEstado("CANCELADO", motivo);
+    };
+
+    window.cambiarEstado = async (nuevoEstado, motivo) => {
         const id = parseInt(document.getElementById("currentPedidoId").value, 10);
         const estadoActual = document.getElementById("currentEstado").value;
         if (["ENTREGADO", "CANCELADO"].includes(estadoActual)) {
@@ -269,7 +277,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         try {
-            if (estadoActual === "PENDIENTE" && pedidoEditando && pedidoEditando.detalles) {
+            if (estadoActual === "PENDIENTE" && nuevoEstado !== "CANCELADO" && pedidoEditando && pedidoEditando.detalles
+                && claveDetalles(pedidoEditando.detalles) !== detallesOriginales) {
                 await window.apiFetch(`/api/pedidos/${id}/productos`, {
                     method: "PUT",
                     body: pedidoEditando.detalles.map(d => ({
@@ -286,6 +295,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (nuevoEstado) params.set("estado", nuevoEstado);
             if (estadoPago) params.set("estadoPago", estadoPago);
             params.set("trackingCode", trackingCode);
+            if (nuevoEstado === "CANCELADO" && motivo) params.set("motivo", motivo);
 
             await window.apiFetch(`/api/pedidos/${id}/estado?${params.toString()}`, {
                 method: "PATCH"

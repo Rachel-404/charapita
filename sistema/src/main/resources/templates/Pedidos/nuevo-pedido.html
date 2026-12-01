@@ -7,9 +7,6 @@
     <link rel="stylesheet" href="../css/include.css" />
     <link rel="stylesheet" href="../css/style.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    
-    <!-- PDF Generation Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <style>
         body.iframe-body {
@@ -515,18 +512,6 @@
                 </div>
 
                 <div class="payment-method form-group">
-                    <label>Medio de Pago</label>
-                    <select id="selectMedioPago">
-                        <option value="">Seleccione medio de pago...</option>
-                        <option value="EFECTIVO">Efectivo</option>
-                        <option value="TARJETA">Tarjeta (POS)</option>
-                        <option value="YAPE">Yape</option>
-                        <option value="PLIN">Plin</option>
-                        <option value="TRANSFERENCIA">Transferencia Bancaria</option>
-                    </select>
-                </div>
-
-                <div class="payment-method form-group">
                     <label>Estado de Pago</label>
                     <select id="selectEstadoPago">
                         <option value="PENDIENTE">Pendiente</option>
@@ -557,11 +542,10 @@
                         <div class="panel-title"><i class="fa-solid fa-user-tag"></i> Identificación del Cliente</div>
                         
                         <div class="client-type-options">
-                            <label class="radio-lbl"><input type="radio" name="clientType" value="ocasional" checked> Cliente Ocasional</label>
-                            <label class="radio-lbl"><input type="radio" name="clientType" value="registrado"> Cliente Registrado</label>
+                            <label class="radio-lbl"><input type="radio" name="clientType" value="registrado" checked> Cliente Registrado (obligatorio)</label>
                         </div>
 
-                        <div id="clienteBuscadorSection" style="display: none;">
+                        <div id="clienteBuscadorSection" style="display: block;">
                             <div class="form-group">
                                 <label>Buscar Cliente (DNI / RUC / Nombre)</label>
                                 <div class="client-search-wrap" style="display:flex; gap:10px;">
@@ -573,29 +557,6 @@
                                     <strong>Nombre:</strong> <span id="lblCliNombre"></span><br>
                                     <strong>Doc:</strong> <span id="lblCliDoc"></span>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="checkout-panel">
-                        <div class="panel-title"><i class="fa-solid fa-receipt"></i> Datos del Comprobante</div>
-                        
-                        <div class="form-group" style="margin-bottom: 15px;">
-                            <label>Tipo de Documento</label>
-                            <select id="tipoComprobante">
-                                <option value="BOLETA">Boleta Electrónica</option>
-                                <option value="FACTURA">Factura Electrónica</option>
-                            </select>
-                        </div>
-
-                        <div class="comprobante-info">
-                            <div class="box">
-                                <span>Serie</span>
-                                <strong><input type="text" id="serieComprobante" value="B001" style="width: 100%; text-align: center; border: none; background: transparent; font-size: 1.2rem; font-weight: bold; outline:none;" readonly></strong>
-                            </div>
-                            <div class="box">
-                                <span>Correlativo</span>
-                                <strong><input type="text" id="correlativoComprobante" value="Cargando..." style="width: 100%; text-align: center; border: none; background: transparent; font-size: 1.2rem; font-weight: bold; outline:none;" readonly></strong>
                             </div>
                         </div>
                     </div>
@@ -619,7 +580,11 @@
                                 </select>
                             </div>
                             <div class="form-group" style="margin-bottom: 10px;">
-                                <label>Dirección del Cliente <button type="button" class="btn-action" style="font-size:0.8rem; padding:0 5px;" onclick="nuevaDireccionCliente()" title="Agregar Dirección"><i class="fa-solid fa-plus"></i></button></label>
+                                <label>Dirección del Cliente
+                                    <button type="button" class="btn-action" style="font-size:0.8rem; padding:0 5px;" onclick="nuevaDireccionCliente()" title="Agregar Dirección"><i class="fa-solid fa-plus"></i></button>
+                                    <button type="button" class="btn-action" style="font-size:0.8rem; padding:0 5px; color:#f7a928;" onclick="editarDireccionCliente()" title="Editar Dirección seleccionada"><i class="fa-solid fa-pen-to-square"></i></button>
+                                    <button type="button" class="btn-action" style="font-size:0.8rem; padding:0 5px; color:#dc3545;" onclick="eliminarDireccionCliente()" title="Eliminar Dirección seleccionada"><i class="fa-solid fa-trash-can"></i></button>
+                                </label>
                                 <select id="selectDireccion">
                                     <option value="">Seleccione o agregue una dirección...</option>
                                 </select>
@@ -630,30 +595,6 @@
                                     <option value="">Seleccione un paradero...</option>
                                 </select>
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="checkout-panel">
-                        <div class="panel-title"><i class="fa-solid fa-wallet"></i> Verificación de Pago</div>
-                        
-                        <div class="form-group" style="margin-bottom: 10px;">
-                            <label>Medio seleccionado</label>
-                            <input type="text" id="checkoutMedioPago" readonly style="background: #eee; font-weight: 600;">
-                        </div>
-                        
-                        <div class="form-group" id="codigoOperacionContainer" style="display: none;">
-                            <label>Código de Comprobación / Operación</label>
-                            <div style="display: flex; gap: 5px;">
-                                <input type="text" id="codigoOperacion" placeholder="Ej. 123456789">
-                                <button type="button" id="btnValidarCodigo" style="background:#2196F3; color:white; border:none; border-radius:4px; padding:0 10px; cursor:pointer;">Validar</button>
-                            </div>
-                        </div>
-                        
-                        <div id="msgPagoConfirmado" style="display:none; background: #e8f5e9; color: #2e7d32; padding: 10px; border-radius: 6px; font-size: 0.9rem; text-align: center; margin-top: 10px; border: 1px solid #a5d6a7;">
-                            <i class="fa-solid fa-circle-check"></i> Pago verificado y confirmado.
-                        </div>
-                        <div id="msgPagoError" style="display:none; background: #ffebee; color: #c62828; padding: 10px; border-radius: 6px; font-size: 0.9rem; text-align: center; margin-top: 10px; border: 1px solid #ffcdd2;">
-                            <i class="fa-solid fa-triangle-exclamation"></i> El código ingresado ya fue usado anteriormente.
                         </div>
                     </div>
                 </div>
@@ -724,7 +665,7 @@
     <div class="checkout-overlay" id="modalDireccion" style="z-index: 2000;">
         <div class="checkout-modal" style="width: 400px; height: auto; padding: 20px;">
             <div class="checkout-header">
-                <h3 style="margin:0;"><i class="fa-solid fa-map-location-dot"></i> Nueva Dirección</h3>
+                <h3 style="margin:0;" id="tituloModalDireccion"><i class="fa-solid fa-map-location-dot"></i> Nueva Dirección</h3>
                 <button class="close-btn" onclick="document.getElementById('modalDireccion').style.display='none'"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="checkout-body" style="display:block;">
@@ -739,78 +680,8 @@
         </div>
     </div>
 
-    <!-- Modal Enviar a WhatsApp -->
-    <div id="waModalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:3000; justify-content:center; align-items:center;">
-        <div style="background:white; padding:25px; border-radius:8px; width:320px; text-align:center; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
-            <h3 style="margin-top:0; color:#25D366; font-size:1.3rem;"><i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp</h3>
-            <p id="waPedidoInfo" style="font-weight: bold; font-size: 1.1rem; color: #c62828; margin: 10px 0;"></p>
-            <p style="font-size:0.9rem; color:#555;">El PDF se descargó. Ingresa el número para abrir el chat y enviárselo.</p>
-            <input type="text" id="waTelefono" placeholder="Número (ej. 999888777)" style="width:100%; margin:15px 0; padding:10px; border:1px solid #ccc; border-radius:4px; font-size:1rem; text-align:center;">
-            <div style="display:flex; justify-content:center; gap:10px;">
-                <button id="btnWaCerrar" class="btn-cancel" style="flex:1;">Cerrar</button>
-                <button id="btnWaEnviar" style="background:#25D366; color:white; border:none; border-radius:4px; padding:10px; cursor:pointer; font-weight:bold; flex:1;">Abrir Chat</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- CONTENEDOR OCULTO PARA EL TICKET TÉRMICO -->
-    <div style="display: none;">
-        <div id="ticketContainer" style="width: 300px; padding: 10px; font-family: monospace; color: #000; font-size: 12px; background: white; margin: 0; line-height: 1.2;">
-            <div style="text-align: center; margin-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 14px;">CARNES Y AHUMADOS CHARAPITA S.A.C.</h3>
-                <p style="margin: 2px 0;">JR. TAHUANTINSUYO 500</p>
-                <p style="margin: 2px 0;">TARAPOTO - SAN MARTÍN</p>
-                <p style="margin: 2px 0; font-weight: bold;">RUC: 20000000000</p>
-                <br>
-                <h4 style="margin: 0; font-size: 14px; text-transform: uppercase;" id="tkTipoComprobante">BOLETA ELECTRÓNICA</h4>
-                <p style="margin: 2px 0; font-weight: bold; font-size: 14px;" id="tkCorrelativo">B001 - 00000001</p>
-            </div>
-            
-            <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 5px 0; margin-bottom: 5px;">
-                <table style="width: 100%; font-size: 11px;">
-                    <tr><td style="width: 90px;">Fecha Emisión</td><td>: <span id="tkFecha"></span></td></tr>
-                    <tr><td>Pedido #</td><td>: <span id="tkPedidoId"></span></td></tr>
-                    <tr><td>Señor(es)</td><td>: <span id="tkClienteNombre"></span></td></tr>
-                    <tr><td>RUC/DNI</td><td>: <span id="tkClienteDoc"></span></td></tr>
-                    <tr><td>Cajero</td><td>: <span id="tkCajero"></span></td></tr>
-                </table>
-            </div>
-
-            <table style="width: 100%; font-size: 11px; margin-bottom: 5px;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #000;">
-                        <th style="text-align: left; padding: 2px 0;">CANT</th>
-                        <th style="text-align: left; padding: 2px 0;">DESCRIPCIÓN</th>
-                        <th style="text-align: right; padding: 2px 0;">TOTAL</th>
-                    </tr>
-                </thead>
-                <tbody id="tkProductos">
-                    <!-- Productos inyectados por JS -->
-                </tbody>
-            </table>
-
-            <div style="border-top: 1px dashed #000; padding-top: 5px; margin-bottom: 5px;">
-                <table style="width: 100%; font-size: 11px;">
-                    <tr><td style="text-align: right;">OP. GRAVADA : </td><td style="text-align: right; width: 60px;">S/ <span id="tkSubtotal">0.00</span></td></tr>
-                    <tr><td style="text-align: right;">DESCUENTO : </td><td style="text-align: right;">S/ <span id="tkDescuento">0.00</span></td></tr>
-                    <tr><td style="text-align: right;">IGV (18%) : </td><td style="text-align: right;">S/ <span id="tkIgv">0.00</span></td></tr>
-                    <tr>
-                        <td style="text-align: right; font-weight: bold; font-size: 13px;">TOTAL A PAGAR : </td>
-                        <td style="text-align: right; font-weight: bold; font-size: 13px;">S/ <span id="tkTotal">0.00</span></td>
-                    </tr>
-                </table>
-            </div>
-
-            <div style="text-align: center; font-size: 11px; margin-top: 10px;">
-                <p style="margin: 2px 0; font-weight: bold;">MEDIO PAGO: <span id="tkMedioPago"></span></p>
-                <p style="margin: 2px 0;">SON: <span id="tkTotalLetras"></span></p>
-                <br>
-                <p style="margin: 2px 0;">¡Gracias por su preferencia!</p>
-            </div>
-        </div>
-    </div>
-
     <!-- Script principal de Nuevo Pedido -->
+    <script src="../js/api.js"></script>
     <script src="../js/include.js"></script>
     <script src="../js/nuevo-pedido.js"></script>
 </body>

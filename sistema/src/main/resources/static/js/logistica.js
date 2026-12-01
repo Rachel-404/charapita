@@ -3,8 +3,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let regionesGlobal = [];
     let paraderosGlobal = [];
+    let clientesGlobal = [];
+    let direccionesClienteGlobal = [];
+
+    let currentUser = (window.getUsuarioActual ? window.getUsuarioActual() : null) || {};
+    if (!currentUser.rol) {
+        try {
+            const me = await window.apiFetch("/api/usuarios/me");
+            currentUser = {
+                idusuario: me.idusuario,
+                rol: (me?.rol?.nombre || "").trim().toUpperCase()
+            };
+        } catch (e) {}
+    }
+    const rolActual = String(currentUser.rol || "").toUpperCase();
+    const puedeGestionarDirecciones = ["ADMINISTRADOR", "SUPERVISOR"].includes(rolActual);
 
     await cargarTodo();
+    if (puedeGestionarDirecciones) {
+        const secDir = document.getElementById("seccionDireccionesCliente");
+        if (secDir) secDir.style.display = "block";
+        await cargarClientesLogistica();
+    }
 
     async function cargarTodo() {
         try {
@@ -16,11 +36,142 @@ document.addEventListener("DOMContentLoaded", async () => {
             paraderosGlobal = pars || [];
             renderTablaRegiones(regionesGlobal);
             renderCheckboxesRegiones(regionesGlobal);
+            renderSelectRegionesDireccion(regionesGlobal);
             renderTablaParaderos(paraderosGlobal);
         } catch (err) {
             mostrarAlerta(err.message || "Error al cargar logística.", "danger");
         }
     }
+
+    function renderSelectRegionesDireccion(regiones) {
+        const sel = document.getElementById("regionDireccionLog");
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Seleccione una región...</option>';
+        (regiones || []).forEach(r => {
+            sel.innerHTML += `<option value="${r.idregion}">${window.escHtml(r.nombre)}</option>`;
+        });
+        if (prev) sel.value = prev;
+    }
+
+    async function cargarClientesLogistica() {
+        const sel = document.getElementById("selectClienteDir");
+        if (!sel) return;
+        try {
+            const lista = await window.apiFetch("/api/clientes");
+            clientesGlobal = Array.isArray(lista) ? lista : [];
+            sel.innerHTML = '<option value="">-- Seleccione un cliente --</option>';
+            clientesGlobal.forEach(c => {
+                const nom = `${c.nombre || ""} ${c.apellido || ""}`.trim() || c.razonsocial || "Cliente";
+                sel.innerHTML += `<option value="${c.idcliente}">${window.escHtml(c.nro_documento || "")} - ${window.escHtml(nom)}</option>`;
+            });
+            sel.addEventListener("change", () => window.cargarDireccionesCliente(sel.value));
+        } catch (err) {
+            mostrarAlerta(err.message || "Error al cargar clientes.", "danger");
+        }
+    }
+
+    window.cargarDireccionesCliente = async (idClienteRaw) => {
+        const tbody = document.querySelector("#tablaDireccionesCliente tbody");
+        if (!tbody) return;
+        const idCliente = parseInt(idClienteRaw, 10);
+        if (!idCliente) {
+            direccionesClienteGlobal = [];
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#777;">Seleccione un cliente para ver sus direcciones registradas.</td></tr>';
+            return;
+        }
+        try {
+            const lista = await window.apiFetch(`/api/logistica/direcciones/${idCliente}`);
+            direccionesClienteGlobal = Array.isArray(lista) ? lista : [];
+            tbody.innerHTML = "";
+            if (direccionesClienteGlobal.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#777;">Este cliente no tiene direcciones registradas.</td></tr>';
+                return;
+            }
+            direccionesClienteGlobal.forEach(d => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><strong>${window.escHtml(d.region?.nombre || "-")}</strong></td>
+                    <td>${window.escHtml(d.direccionDetallada || "-")}</td>
+                    <td>
+                        <button class="btn-action" style="color: #f7a928" onclick="editarDireccionLogistica(${d.iddireccion})" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button class="btn-action" style="color: #dc3545" onclick="eliminarDireccionLogistica(${d.iddireccion})" title="Eliminar"><i class="fa-solid fa-trash-can"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (err) {
+            mostrarAlerta(err.message || "Error al cargar direcciones del cliente.", "danger");
+        }
+    };
+
+    window.abrirModalDirLogistica = () => {
+        const idCliente = parseInt(document.getElementById("selectClienteDir")?.value || "0", 10);
+        if (!idCliente) {
+            mostrarAlerta("Seleccione primero un cliente para agregar una dirección.", "danger");
+            return;
+        }
+        document.getElementById("formDireccionLogistica")?.reset();
+        document.getElementById("idDireccionLog").value = "";
+        document.getElementById("tituloModalDirLog").innerText = "Nueva Dirección de Cliente";
+        document.getElementById("modalDireccionLogistica").style.display = "flex";
+    };
+
+    window.editarDireccionLogistica = (id) => {
+        const d = direccionesClienteGlobal.find(x => x.iddireccion === id);
+        if (!d) return;
+        document.getElementById("idDireccionLog").value = d.iddireccion;
+        document.getElementById("regionDireccionLog").value = d.region?.idregion || "";
+        document.getElementById("detalleDireccionLog").value = d.direccionDetallada || "";
+        document.getElementById("tituloModalDirLog").innerText = "Editar Dirección de Cliente";
+        document.getElementById("modalDireccionLogistica").style.display = "flex";
+    };
+
+    window.eliminarDireccionLogistica = async (id) => {
+        if (!confirm("¿Seguro que desea eliminar esta dirección del cliente?")) return;
+        try {
+            await window.apiFetch(`/api/logistica/direcciones/${id}`, { method: "DELETE" });
+            mostrarAlerta("Dirección eliminada correctamente.", "success");
+            const idCliente = document.getElementById("selectClienteDir")?.value;
+            await window.cargarDireccionesCliente(idCliente);
+        } catch (err) {
+            mostrarAlerta(err.message || "Error al eliminar dirección.", "danger");
+        }
+    };
+
+    document.getElementById("formDireccionLogistica")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type="submit"]');
+        const id = document.getElementById("idDireccionLog").value ? parseInt(document.getElementById("idDireccionLog").value, 10) : null;
+        const idcliente = parseInt(document.getElementById("selectClienteDir")?.value || "0", 10);
+        const idregion = parseInt(document.getElementById("regionDireccionLog").value, 10);
+        const direccionDetallada = document.getElementById("detalleDireccionLog").value.trim();
+
+        if (!idcliente || !idregion || !direccionDetallada) {
+            mostrarAlerta("Cliente, región y dirección detallada son obligatorios.", "danger");
+            return;
+        }
+        try {
+            await window.withLoading(btn, async () => {
+                if (id) {
+                    await window.apiFetch(`/api/logistica/direcciones/${id}`, {
+                        method: "PUT",
+                        body: { idregion, direccionDetallada }
+                    });
+                } else {
+                    await window.apiFetch("/api/logistica/direcciones", {
+                        method: "POST",
+                        body: { idcliente, idregion, direccionDetallada }
+                    });
+                }
+                mostrarAlerta("Dirección guardada correctamente.", "success");
+                window.cerrarModal("modalDireccionLogistica");
+                await window.cargarDireccionesCliente(idcliente);
+            }, "Guardando...");
+        } catch (err) {
+            mostrarAlerta(err.message || "Error al guardar dirección.", "danger");
+        }
+    });
 
     function renderTablaRegiones(data) {
         const tbody = document.querySelector("#tablaRegiones tbody");
