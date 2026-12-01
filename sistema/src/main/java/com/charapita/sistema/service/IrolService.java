@@ -9,5 +9,4 @@ public interface IrolService {
     List<rol> listarTodos();
     Optional<rol> buscarPorId(Integer id);
     rol guardar(rol rol);
-    void desactivar(Integer id);
 }

@@ -18,7 +18,7 @@ public class historialserviceImpl implements IhistorialService{
 
     @Override
     public List<historial_acceso> listarTodoOrdenadoPorFecha() {
-        return historialRepository.findAll();
+        return historialRepository.findAllByOrderByFechaIngresoDesc();
     }
 
 }

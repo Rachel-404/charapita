@@ -73,7 +73,6 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("apellido").value = u.apellido || "";
             document.getElementById("correo").value = u.correo || "";
             document.getElementById("direccion").value = u.direccion || "";
-            document.getElementById("telefono").value = u.telefono || "";
             document.getElementById("rol").value = u.rol?.idrol || "";
             document.getElementById("estado").value = String(u.estado ?? 1);
             const passInput = document.getElementById("contrasena");
@@ -93,7 +92,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 apellido: document.getElementById("apellido").value.trim(),
                 correo: document.getElementById("correo").value.trim(),
                 direccion: document.getElementById("direccion").value.trim(),
-                telefono: document.getElementById("telefono").value.trim(),
                 rol: { idrol: parseInt(document.getElementById("rol").value, 10) },
                 estado: parseInt(document.getElementById("estado").value, 10)
             };
@@ -154,7 +152,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     apellido: document.getElementById("new_apellido").value.trim(),
                     correo: document.getElementById("new_correo").value.trim(),
                     direccion: document.getElementById("new_direccion").value.trim(),
-                    telefono: document.getElementById("new_telefono").value.trim(),
                     contrasena: document.getElementById("new_contrasena").value,
                     rol: { idrol },
                     estado: 1
@@ -182,66 +179,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         cargarUsuariosYRoles();
-    }
-
-    // ==========================================
-    // 2. MÓDULO INVENTARIO: INGRESOS / PROVEEDORES
-    // ==========================================
-    const proveedoresTable = document.getElementById("proveedoresTable");
-    if (proveedoresTable) {
-        const tbody = proveedoresTable.querySelector("tbody");
-        const searchInput = document.getElementById("searchInput");
-        const btnNuevoProveedor = document.getElementById("btnNuevoProveedor");
-        let ingresosData = [];
-
-        async function cargarIngresosProduccion() {
-            if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;"><i class="fa-solid fa-spinner fa-spin"></i> Cargando registros de ingreso...</td></tr>';
-            try {
-                const list = await api("/api/ingresos");
-                ingresosData = Array.isArray(list) ? list : [];
-                renderizarTabla(ingresosData);
-            } catch (err) {
-                mostrarAlerta(err.message || "No se pudo consultar los ingresos.", "danger");
-                if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:20px; color:#c62828;">${esc(err.message || "Error de conexión.")}</td></tr>`;
-            }
-        }
-
-        function renderizarTabla(lista) {
-            if (!tbody) return;
-            tbody.innerHTML = "";
-            if (!lista || lista.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px;">No hay ingresos de producción registrados. La tabla de proveedores externos no existe en la base de datos actual.</td></tr>';
-                return;
-            }
-            lista.forEach(ing => {
-                const tr = document.createElement("tr");
-                tr.innerHTML = `
-                    <td>ING-${String(ing.idingreso).padStart(3, "0")}</td>
-                    <td>Planta Interna</td>
-                    <td><strong>${esc(ing.nombre_responsable || "-")}</strong></td>
-                    <td>${esc(ing.dni_responsable || "-")}</td>
-                    <td>-</td>
-                    <td>${esc(ing.detalle || "-")}</td>
-                    <td><span class="badge badge-active">Registrado</span></td>
-                    <td>-</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        btnNuevoProveedor?.addEventListener("click", () => {
-            mostrarAlerta("El catálogo de proveedores externos no está habilitado en la BD actual; utilice 'Cargar Stock' en Productos para registrar ingresos.", "danger");
-        });
-
-        searchInput?.addEventListener("input", (e) => {
-            const term = (e.target.value || "").toLowerCase().trim();
-            renderizarTabla(ingresosData.filter(i =>
-                (i.nombre_responsable || "").toLowerCase().includes(term) ||
-                (i.dni_responsable || "").includes(term) ||
-                (i.detalle || "").toLowerCase().includes(term)
-            ));
-        });
-
-        cargarIngresosProduccion();
     }
 });

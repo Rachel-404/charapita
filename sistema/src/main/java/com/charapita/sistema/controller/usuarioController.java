@@ -11,7 +11,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +27,6 @@ import com.charapita.sistema.service.IusuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 
-@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/usuarios")
 public class usuarioController {
@@ -79,13 +77,25 @@ public class usuarioController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<?> obtenerUsuarioActual(Authentication authentication) {
+    public ResponseEntity<?> obtenerUsuarioActual(Authentication authentication, HttpServletRequest request) {
         if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ErrorResponse(false, "No autenticado."));
         }
         return usuarioService.buscarPorCorreo(authentication.getName())
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .<ResponseEntity<?>>map(user -> {
+                    boolean activo = user.getEstado() != null && user.getEstado() != 0
+                            && !Boolean.TRUE.equals(user.getEliminado())
+                            && user.getRol() != null && user.getRol().isEstado();
+                    if (!activo) {
+                        HttpSession session = request.getSession(false);
+                        if (session != null) session.invalidate();
+                        SecurityContextHolder.clearContext();
+                        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                                .body(new ErrorResponse(false, "Cuenta o rol inactivo."));
+                    }
+                    return ResponseEntity.ok(user);
+                })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(new ErrorResponse(false, "Sesión no válida.")));
     }

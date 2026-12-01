@@ -66,7 +66,23 @@ window.renderPaginacion = function (containerId, pagina, totalPaginas, totalRegi
     if (next) next.addEventListener('click', () => { if (pagina < totalPaginas) onPageChange(pagina + 1); });
 };
 
-// Asegurar apiFetch disponible incluso en páginas que aún no cargaron js/api.js explícitamente
+// Asegurar utilidades globales disponibles incluso si algún entorno carga include.js aislado
+if (typeof window.getUsuarioActual !== 'function') {
+    window.getUsuarioActual = function () {
+        try {
+            const raw = localStorage.getItem('user');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    };
+}
+if (typeof window.limpiarSesionLocal !== 'function') {
+    window.limpiarSesionLocal = function () {
+        localStorage.removeItem('user');
+        localStorage.removeItem('lastActivityAt');
+    };
+}
 if (typeof window.apiFetch !== 'function') {
     window.apiFetch = async function (url, options = {}) {
         const headers = Object.assign({}, options.headers || {});
@@ -81,10 +97,12 @@ if (typeof window.apiFetch !== 'function') {
         const ct = res.headers.get('content-type') || '';
         const payload = res.status !== 204 ? (ct.includes('application/json') ? await res.json().catch(() => null) : await res.text().catch(() => null)) : null;
         if (res.status === 401) {
-            localStorage.removeItem('user');
-            localStorage.removeItem('lastActivityAt');
+            window.limpiarSesionLocal();
             window.top.location.href = window.obtenerBasePath() + 'login.html';
-            throw new Error((payload && payload.message) || 'Sesión expirada.');
+            throw new Error((payload && payload.message) || 'No autenticado o sesión expirada.');
+        }
+        if (res.status === 403) {
+            throw new Error((payload && payload.message) || 'Acceso denegado: no tienes permisos para esta acción.');
         }
         if (!res.ok) {
             throw new Error((payload && payload.message) || (typeof payload === 'string' && payload) || `Error HTTP ${res.status}`);
@@ -115,41 +133,45 @@ if (typeof window.escHtml !== 'function') {
 
     const RBAC_RUTAS = {
         ADMINISTRADOR: [
-            'estrategico.html', 'webtop.html',
+            'estrategico.html',
             'pos.html', 'ventas-historial.html', 'descuentos.html',
             'nuevo-pedido.html', 'gestion-pedidos.html', 'logistica.html',
             'productos.html', 'mermas.html',
             'clientes.html',
             'abrir-caja.html', 'cerrar-caja.html', 'caja-historial.html',
             'reportes.html',
-            'perfil.html', 'accesos.html', 'seguridad-historial.html'
+            'perfil.html', 'accesos.html', 'seguridad-historial.html', 'catalogos.html'
         ],
         SUPERVISOR: [
             'estrategico.html',
             'pos.html', 'ventas-historial.html', 'descuentos.html',
-            'nuevo-pedido.html', 'gestion-pedidos.html',
+            'nuevo-pedido.html', 'gestion-pedidos.html', 'logistica.html',
             'productos.html', 'mermas.html',
             'clientes.html',
-            'abrir-caja.html', 'cerrar-caja.html', 'caja-historial.html',
-            'reportes.html'
+            'abrir-caja.html', 'cerrar-caja.html', 'caja-historial.html'
         ],
         CAJERO: [
-            'pos.html', 'ventas-historial.html',
+            'pos.html',
+            'nuevo-pedido.html', 'gestion-pedidos.html',
+            'productos.html',
             'clientes.html',
             'abrir-caja.html', 'cerrar-caja.html', 'caja-historial.html'
         ],
         VENDEDOR: [
-            'pos.html', 'ventas-historial.html',
+            'pos.html',
+            'nuevo-pedido.html', 'gestion-pedidos.html',
+            'productos.html',
             'clientes.html',
-            'nuevo-pedido.html', 'gestion-pedidos.html'
+            'abrir-caja.html', 'cerrar-caja.html'
         ],
         ALMACENERO: [
+            'estrategico.html',
             'productos.html', 'mermas.html',
             'gestion-pedidos.html', 'logistica.html'
         ],
         CONTADOR: [
-            'estrategico.html', 'reportes.html',
-            'caja-historial.html', 'ventas-historial.html'
+            'estrategico.html',
+            'caja-historial.html', 'ventas-historial.html', 'productos.html'
         ]
     };
 
@@ -164,7 +186,6 @@ if (typeof window.escHtml !== 'function') {
 
     const RUTA_POR_ARCHIVO = {
         'estrategico.html': 'dashboard/estrategico.html',
-        'webtop.html': 'webtop.html',
         'pos.html': 'ventas/pos.html',
         'ventas-historial.html': 'ventas/ventas-historial.html',
         'descuentos.html': 'ventas/descuentos.html',
@@ -180,7 +201,8 @@ if (typeof window.escHtml !== 'function') {
         'reportes.html': 'reporte/reportes.html',
         'perfil.html': 'seguridad/perfil.html',
         'accesos.html': 'seguridad/accesos.html',
-        'seguridad-historial.html': 'seguridad/seguridad-historial.html'
+        'seguridad-historial.html': 'seguridad/seguridad-historial.html',
+        'catalogos.html': 'seguridad/catalogos.html'
     };
 
     async function cerrarSesionReal(basePath, porInactividad = false) {
@@ -302,7 +324,7 @@ if (typeof window.escHtml !== 'function') {
         const basePath = window.obtenerBasePath();
 
         try {
-            const res = await fetch(`/api/caja/movimientos/activo/${idusuario}`, { credentials: 'include' });
+            const res = await fetch(`/api/caja/movimientos/activo/${idusuario}?operativo=true`, { credentials: 'include' });
             window.cajaAbiertaGlobal = res.ok;
         } catch (e) {
             window.cajaAbiertaGlobal = false;
@@ -326,6 +348,11 @@ if (typeof window.escHtml !== 'function') {
 
     document.addEventListener('DOMContentLoaded', async () => {
         const basePath = window.obtenerBasePath();
+        const lastAtRaw = localStorage.getItem('lastActivityAt');
+        if (lastAtRaw && (Date.now() - Number(lastAtRaw) > INACTIVIDAD_MS)) {
+            await cerrarSesionReal(basePath, true);
+            return;
+        }
         const usuario = await verificarSesionServidor(basePath);
         if (!usuario) return;
 

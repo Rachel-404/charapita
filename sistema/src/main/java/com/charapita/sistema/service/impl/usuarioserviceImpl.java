@@ -63,6 +63,10 @@ public class usuarioserviceImpl implements IusuarioService {
                     throw new IllegalStateException(
                             "Cuenta inhabilitada o eliminada. Comuníquese con soporte técnico.");
                 }
+                if (user.getRol() == null || !user.getRol().isEstado()) {
+                    throw new IllegalStateException(
+                            "El rol asignado a su cuenta se encuentra deshabilitado. Comuníquese con el Administrador.");
+                }
 
                 user.setUltimoAcceso(LocalDateTime.now());
                 usuarioRepository.save(user);

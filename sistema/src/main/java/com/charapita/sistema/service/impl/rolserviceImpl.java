@@ -32,16 +32,4 @@ public class rolserviceImpl implements IrolService {
     public rol guardar(rol rol) {
         return rolRepository.save(rol);
     }
-
-    @Override
-    public void desactivar(Integer id) {
-        // Puedes usar deleteById si quieres borrarlo completamente
-        rolRepository.deleteById(id);
-
-        rolRepository.findById(id).ifPresent(r -> {
-            r.setEstado(false);
-            rolRepository.save(r);
-        });
-        
-    }
 }
